@@ -117,11 +117,13 @@ const Menu = (() => {
   const GFX_ROW = bytes('QkNERUZHSElKS0RFRktERUZLREVGS0RFRktERUxNTk9QUVJTVFVWV1hZWltcXV5bXF0gICAgICAgICAgICAgICAgICAgIF9gYWJjZGVmZ2hpamtsaWprbGlqa2xpamtsaWprbGlqa2xpamtsbW5vcHFyc3R1dmtsd3h5ent4eXp7eHl6e3h5ent4eXp7eHl6e3h5ent4eXp7eHl6e3h5fH1+f8DBwsPExcbHyMnKy8zNzs/Q0dLTyMnKx8jJysfIydTV1tfY2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8ebn6OXm5+jl5ufy8/T19vf4');
   const GFX_RUST = bytes('AAAAAAAAACAAAJAAAmUQAEEgAQAQEBAAIQBQFQAAIAAACABUJQBgJICECEBQAoAABQAAACQAAJBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAEAEAoABAgCEBCCoFQAlWCBUXACVfAAFRYAhZAAAEAAESAAAqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBQAAFQAIEQgAGWABURQCEFAWAFABAFQRAIABAEAGgEAAQAABEAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCUAAAZACEVgCKVAEkFIBUCkBEBQAQBUJUJAAQpAABVAAEAAARQAAYAAAAAAAAAAAAAAAA==');
   const GFX_RUST_AT = [[250, 1], [272, 0], [24, -4], [272, -4]], GFX_RAIL = [64, 65];
+  const GFX_ICON = bytes('MzMw////7u7uqqqqgKICioIigKIiqKIigKICqqqqmZmZVVVVEREQMzMw////7u7uqqqqgKICiIIqgKICiKIigKICqqqqmZmZVVVVEREQAAAA////qqqqvb29lZWVlZWVlZWVlZWVqqqqmZmZzMMzzMMzAAAAA//AD6rwOqqo6oKq6qqq4KoKoKoJqqqpqCglKCgUKqpUBYJQAEEAA//APqq86AArgP8CD6rwCgCgEDwEAOsAAIIAADwAAOoAAKkAABQA////6qqp4AAJ4wMJ7MzJ4DA54AAJ6qqplVVVAKUAAKUAD6pQBVVQwAADPAA8A8PAD//wP//86qqpAAAAoqKhiIiJKiolAAAA+qqlFVVU////6qqp4AAJ4/PJ4/PJ4AAJ48/J48/J4AAJ6qqplVVVAAAAAAAA////6qqp7/854AAJ7z/54AAJ7/P54AAJ78AJ6qqplVVVAAAAAAAAMzMw////7u7uKqqqCqqqAlVaAlVaCqqqKqqqmZmZVVVVEREQAAAA');
+  const GFX_SMALL = bytes('DBIWFhAOAAAMEhIeEhIAABwSHBISHAAADhAQEBAOAAAcEhISEhwAAB4QHBAQHgAAHhAcEBAQAAAOEBYSEg4AABISHhISEgAAHAgICAgcAAAGAgICEgwAABIUGBQSEgAAEBAQEBAeAAARGxUREREAABIaFhISEgAADBISEhIMAAAcEhIcEBAAAAwSEhIWDgAAHBISHBQSAAAOEAwCAhwAAB8EBAQEBAAAEhISEhIMAAASEhISDAwAABERERUbEQAAEhIMDBISAAAREQoEBAQAAB4CBAgQHgAAGBAQEBAQGAACAggOCAgeABgICAgICBgAAAQODgQEBAQACAgPDwgIAAAAAAAAAAAACAgICAgACAAUFAAAAAAAAAofCgofCgAACA4QDAIcCAAREgQIEhIAAAgUCBUSDQAACAgAAAAAAAAECBAQEAgEABAIBAQECBAAABQIHAgUAAAACAgcCAgAAAAAAAAACAgQAAAAHAAAAAAAAAAAAAAIAAICBAgQEAAADBIWGhIMAAAIGAgICBwAAAwSAgwQHgAAHAIMAgIcAAAEDBQeBAQAAB4QHAICHAAADBAcEhIMAAAeAgQICAgAAAwSDBISDAAADBISDgIMAAAAAAgAAAgAAAAACAAACAgQAAQIEAgEAAAAABwAHAAAAAAQCAQIEAAADBIECAAIAAA=');
 
-  const BLACK = 0, WHITE = 1, CYAN = 3, GREEN = 5, YELLOW = 7, ORANGE = 8, BROWN = 9, DARK_GREY = 11, LIGHT_BLUE = 14, LIGHT_GREY = 15, METAL = 9;
+  const BLACK = 0, WHITE = 1, CYAN = 3, GREEN = 5, BLUE = 6, YELLOW = 7, ORANGE = 8, BROWN = 9, LIGHT_RED = 10, DARK_GREY = 11, LIGHT_BLUE = 14, LIGHT_GREY = 15, METAL = 9;
   const NONE = 0, UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4, SAVE = 5, BOOT = 6, SPACE = 7, F1 = 8;
   const I_BOOT = 0, I_SPEED = 1, I_TURBO = 2, I_REU = 3, I_KERNAL = 4, I_BASIC = 5, I_CART = 6, I_COL80 = 7, I_JINGLE = 8, I_MIDI = 9, ITEM_COUNT = 10;
-  const TOP = 55, SPLIT = 246, SHOWN = 24, VIEW = 192, HELP = 251;   // (a PAL C64: the view TALL)
+  const TOP = 55, SPLIT = 246, SHOWN = 24, VIEW = 192, HELP = 251, ICONS = 30, LINES = 249;   // (a PAL C64: the view TALL)
   const FRAME_MS = 312 * 63 / 985.248;
 
   // ---- the options (optionsMenu.cpp) ----
@@ -447,13 +449,47 @@ const Menu = (() => {
       const l = gapStart();
       if (l) for (let i = 0; i < 2; i++) sprite(6 + i, i ? 312 : 0, l, IMAGES[7 + i * 3 + (v.gap >> 1) - 1]);
       S.spriteColours = S.c80.slice();
+      S.icon = icons();
     }
 
-    // The picture as the VIC-II shows it: 320 x 224 colour numbers (lines 55-278: the page's 192, then the
-    // lower border with the key help).
-    function draw(out) {
+    // The icons in the upper border: what is on, in its metal; off: dark grey
+    function icons() {
+      const [CPU510, CPU816, REU, MIDI_PLUG, WIFI, VDU, DRUMS, SCREEN40, SCREEN80, ROM] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];      // (GFX_ICON)
+      const boot = sel[I_BOOT], on = boot > 0, cpu = boot > 1, speed = parseInt(value(I_SPEED)), size = value(I_REU);
+      const reu = on && size !== 'Off', port = cpu && cartOK(sel[I_CART]) && s.midi && s.port;
+      const drums = port && s.midi === SID_DRUMS && !s.col80, modem = port && s.midi === SWIFTLINK;
+      const midi = port && !modem && (drums || s.midi !== SID_DRUMS), col80 = cpu && s.col80;
+      const own = on ? [I_KERNAL, I_BASIC, I_CART].map((i, n) => sel[i] ? 'KBC'[n] : '').join('') : '';
+      return [[boot === 3 ? CPU816 : CPU510, !on ? DARK_GREY : cpu ? LIGHT_BLUE : LIGHT_GREY, !cpu ? '1M' : speed ? speed + 'M' : 'MAX'],
+        [REU, reu ? GREEN : DARK_GREY, reu ? size.split(' ')[0].slice(0, 4) : 'OFF'],
+        [MIDI_PLUG, midi ? LIGHT_GREY : DARK_GREY, !midi ? 'MIDI' : s.port === 2 ? 'USB' : 'DIN'],
+        [WIFI, modem && s.port === 1 ? CYAN : DARK_GREY, 'WIFI'],
+        [VDU, DARK_GREY, 'VDU'],
+        [DRUMS, drums ? LIGHT_RED : DARK_GREY, 'CH10'],
+        [col80 ? SCREEN80 : SCREEN40, on ? LIGHT_BLUE : DARK_GREY, col80 ? '80' : '40'],
+        [ROM, own ? ORANGE : DARK_GREY, own || 'C64']];
+    }
+    function drawIcons(all) {
+      S.icon.forEach(([image, own, word], n) => {
+        const x0 = 8 + n * 40, off = own === DARK_GREY;
+        for (let y = 0; y < 13; y++) for (let x = 0; x < 24; x++) {
+          const q = GFX_ICON[image * 39 + y * 3 + (x >> 3)] >> (6 - (x & 6)) & 3;
+          if (q) all[y * 320 + x0 + x] = off ? (q > 1 ? own : BLACK) : q === 1 ? BLUE : q === 2 ? own : WHITE;
+        }
+        [...word].forEach((t, i) => {
+          for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++)
+            if (GFX_SMALL[(screencode(t) & 63) * 8 + y] >> (4 - x) & 1) all[(14 + y) * 320 + x0 + ((24 - word.length * 5) >> 1) + 1 + i * 5 + x] = own;
+        });
+      });
+    }
+
+    // The picture as the VIC-II shows it: 320 x LINES colour numbers (raster lines 30-278: the icons in the upper
+    // border, the page's 192 from line 55 on, the lower border with the key help).
+    function draw(all) {
+      const out = all.subarray((TOP - ICONS) * 320);
       const M = [BLACK, DARK_GREY, LIGHT_GREY], gs = gapStart();
-      out.fill(0);
+      all.fill(0);
+      drawIcons(all);
       for (let y = 0; y < VIEW; y++) {
         const line = y + TOP;
         let p = y + v.pos;
@@ -688,7 +724,7 @@ const Menu = (() => {
     }
   }
   return { F1, create, defaults, glyph, screencode, soundWrites, SOUNDS, FRAME_MS, romText,
-    NONE, UP, DOWN, LEFT, RIGHT, SAVE, BOOT, SPACE };
+    NONE, UP, DOWN, LEFT, RIGHT, SAVE, BOOT, SPACE, LINES, ICONS, TOP };
 })();
 </script>
 
@@ -712,7 +748,7 @@ const PALETTE = [[0,0,0],[255,255,255],[129,51,56],[117,206,200],[142,60,151],[8
 const canvas = $('screen'), ctx = canvas.getContext('2d'), small = document.createElement('canvas');
 small.width = W; small.height = H;
 const sctx = small.getContext('2d'), image = sctx.createImageData(W, H), px = new Uint32Array(image.data.buffer);
-const picture = new Uint8Array(320 * 224);
+const picture = new Uint8Array(320 * Menu.LINES);
 let drawn = false;
 function show() {                       // whole pixels first, then to the size on the page
   sctx.putImageData(image, 0, 0);
@@ -724,7 +760,7 @@ function show() {                       // whole pixels first, then to the size 
 const fill = c => { px.fill(PALETTE[c]); drawn = true; };
 function showMenu() {
   px.fill(PALETTE[0]);
-  for (let y = 0; y < 224; y++) for (let x = 0, to = (y + Y0 + 4) * W + X0, at = y * 320; x < 320; x++) px[to + x] = PALETTE[picture[at + x]];
+  for (let y = 0; y < Menu.LINES; y++) for (let x = 0, to = (y + Y0 + 4 - Menu.TOP + Menu.ICONS) * W + X0, at = y * 320; x < 320; x++) px[to + x] = PALETTE[picture[at + x]];
   drawn = true;
 }
 function show40(lines, row, col, cursor) {
