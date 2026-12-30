@@ -121,7 +121,7 @@ const Menu = (() => {
   const BLACK = 0, WHITE = 1, CYAN = 3, GREEN = 5, YELLOW = 7, ORANGE = 8, BROWN = 9, DARK_GREY = 11, LIGHT_BLUE = 14, LIGHT_GREY = 15, METAL = 9;
   const NONE = 0, UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4, SAVE = 5, BOOT = 6, SPACE = 7, F1 = 8;
   const I_BOOT = 0, I_SPEED = 1, I_TURBO = 2, I_REU = 3, I_KERNAL = 4, I_BASIC = 5, I_CART = 6, I_COL80 = 7, I_JINGLE = 8, I_MIDI = 9, ITEM_COUNT = 10;
-  const TOP = 55, SPLIT = 222, SHOWN = 21, VIEW = 168;
+  const TOP = 55, SPLIT = 246, SHOWN = 24, VIEW = 192, HELP = 251;   // (a PAL C64: the view TALL)
   const FRAME_MS = 312 * 63 / 985.248;
 
   // ---- the options (optionsMenu.cpp) ----
@@ -169,14 +169,14 @@ const Menu = (() => {
   // [the REU][another than the ROM library's][with the key]
   const CART_DF00 = [[['$DF00: 256B RAM', '$DF00: 256B RAM    F1 changes it'], ['$DF00: 256B RAM (library: REU)', '$DF00: 256B RAM (library: REU) F1']],
     [['$DF00: the REU', '$DF00: the REU     F1 changes it'], ['$DF00: the REU (library: RAM)', '$DF00: the REU (library: RAM)  F1']]];
-  // |the keys| are white, what they do is cyan
-  const BACK = '|RETURN| choose          |RUN/STOP| back', GO = '|RETURN| save+boot  |RUN/STOP| boot only';
-  const BOTTOM = { closed: ['|SPACE| show choices   |CRSR| move/change', GO],
-    locked: ['|CRSR| move', GO],                                              // (nothing to open)
-    list: ['|CRSR| move/page         |A-Z 0-9| jump', BACK],
-    choices: ['|CRSR| up/down move', BACK],
-    midi: ['|CRSR| up/down cartridge    |L/R| port', BACK],
-    c80: ['|CRSR| choose/change      |D| defaults', '|RETURN| or |RUN/STOP|            back'] };
+  // The key help, in the lower border: a key (white) and what it does (cyan), 4 words of up to 6 letters in 2 lines
+  const HELP_X = [16, 72, 176, 232];
+  const BOTTOM = { closed: ['SPACE', 'expand', 'CRSR', 'move', 'RETURN', 'save', 'R/STOP', 'boot'],
+    locked: ['', '', 'CRSR', 'move', 'RETURN', 'save', 'R/STOP', 'boot'],     // (nothing to open)
+    list: ['CRSR', 'move', 'A-Z', 'jump', 'RETURN', 'choose', 'R/STOP', 'back'],
+    choices: ['CRSR', 'move', '', '', 'RETURN', 'choose', 'R/STOP', 'back'],
+    midi: ['UP/DN', 'cart', 'L/R', 'port', 'RETURN', 'choose', 'R/STOP', 'back'],
+    c80: ['CRSR', 'change', 'D', 'reset', 'RETURN', 'back', 'R/STOP', 'back'] };
 
   // ---- sounds: waveform, decay, voice 1's pitch ($D401), a step a frame ----
   const SOUNDS = {
@@ -281,12 +281,6 @@ const Menu = (() => {
       const k = v.gapRow - top(), line = TOP + 8 * k - fine();
       return v.gap && v.gapRow >= 0 && k >= 1 && line <= SPLIT ? line : 0;
     }
-    function blankRow() {
-      const l = gapStart();
-      if (!l) return SHOWN;
-      const k = v.gapRow - top(), left = SPLIT + 1 - (l + v.gap);
-      return left <= 0 ? k : k + (left >> 3);
-    }
     const lineOf = y => TOP + y - v.pos + (gapStart() && y >= v.gapRow * 8 ? v.gap : 0);
 
     // ---- the page's rows ----
@@ -294,7 +288,7 @@ const Menu = (() => {
       c80Default: false, c80: [0, 0, 0], moving: 0, shown: 0, closeAfter: false, bar: [], pending: NONE, keyAt: 0, holdUntil: 0,
       idle: false, dir: 0, cut: 330, bottom: BOTTOM.closed, bottomColour: CYAN, sound: null, soundAt: 0, soundOn: false,
       phase: 'run', save: false, held: true };
-    const s1 = new Uint8Array(1000), s2 = new Uint8Array(1000), col = new Uint8Array(1000), sid = new Uint8Array(32);
+    const s1 = new Uint8Array(1000), col = new Uint8Array(1000), sid = new Uint8Array(32);
     let sprites = [];
     const add = (kind, item = 0, n = 0) => S.row.push({ kind, item, n });
     const noteText = (i, n) => i === I_CART ? df00Text(n, S.pick === n) : i === I_BOOT ? NOTE_MODES[n] : i === I_TURBO ? NOTE_TURBO[n] : null;
@@ -432,22 +426,12 @@ const Menu = (() => {
     const onShow = (line, height) => line + height > TOP && line <= SPLIT;
     function sprite(n, x, line, img) { if (line >= 1 && line <= 251) sprites.push({ n, x, line, img }); }
     function compose() {
-      const blank = blankRow();
-      S.bar = []; s1.fill(32); s2.fill(32); col.fill(WHITE);
+      S.bar = []; s1.fill(32); col.fill(WHITE);
       for (let k = 0; k <= SHOWN; k++) {
         const i = top() + k;
         if (i >= S.row.length || i >= S.cut) continue;
         const c = drawRow(S.row[i]);
         s1.set(c.ch, k * 40); col.set(c.col, k * 40);
-      }
-      for (let i = 0; i < 2; i++) {
-        const c = { ch: new Uint8Array(40).fill(32), col: new Uint8Array(40).fill(S.bottomColour) };
-        let colour = S.bottomColour, x = 2;
-        for (const t of S.bottom[i]) {
-          if (t === '|') colour = colour === WHITE ? S.bottomColour : WHITE;
-          else put(c, x++, t, colour);
-        }
-        s2.set(c.ch, (blank + 1 + i) * 40); col.set(c.col, (blank + 1 + i) * 40);
       }
       // Sprites: 1, 2 rust; 3, 4, 5 the 80 columns' little screen; 6, 7 the rails across the gap
       sprites = [];
@@ -458,28 +442,25 @@ const Menu = (() => {
       }
       if (S.open && !S.moving && S.cur === I_COL80) {
         const line = lineOf((S.childAt + 3) * 8) + 3;
-        if (onShow(line, 42) && S.cut >= S.childAt + 9) for (let i = 0; i < 3; i++) sprite(3 + i, 256, line, IMAGES[4 + i]);
+        if (onShow(line, 42) && line >= 57 && line + 42 <= SPLIT + 1 && S.cut >= S.childAt + 9) for (let i = 0; i < 3; i++) sprite(3 + i, 256, line, IMAGES[4 + i]);
       }
       const l = gapStart();
       if (l) for (let i = 0; i < 2; i++) sprite(6 + i, i ? 312 : 0, l, IMAGES[7 + i * 3 + (v.gap >> 1) - 1]);
       S.spriteColours = S.c80.slice();
     }
 
-    // The picture as the VIC-II shows it: 320 x 192 colour numbers (lines 55-246).
+    // The picture as the VIC-II shows it: 320 x 224 colour numbers (lines 55-278: the page's 192, then the
+    // lower border with the key help).
     function draw(out) {
-      const M = [BLACK, DARK_GREY, LIGHT_GREY], gs = gapStart(), blank = blankRow();
+      const M = [BLACK, DARK_GREY, LIGHT_GREY], gs = gapStart();
       out.fill(0);
-      for (let y = 0; y < 192; y++) {
+      for (let y = 0; y < VIEW; y++) {
         const line = y + TOP;
-        let row, l, scr = s1;
-        if (y >= VIEW) { row = blank + (y - VIEW >> 3); l = y & 7; scr = s2; }
-        else {
-          let p = y + v.pos;
-          if (gs && line >= gs) { if (line < gs + v.gap) continue; p -= v.gap; }
-          row = (p >> 3) - top(); l = p & 7;
-        }
+        let p = y + v.pos;
+        if (gs && line >= gs) { if (line < gs + v.gap) continue; p -= v.gap; }
+        const row = (p >> 3) - top(), l = p & 7;
         for (let i = 0; i < 40; i++) {
-          const ch = scr[row * 40 + i], k = col[row * 40 + i];
+          const ch = s1[row * 40 + i], k = col[row * 40 + i];
           const b = ch >= BAR && ch < 192 ? glyph(S.bar[ch - BAR], l) ^ 255 : ch >= 192 ? GFX_CHAR[(ch - 128) * 8 + l]
             : ch >= 64 && ch < 128 ? GFX_CHAR[(ch - 64) * 8 + l] : glyph(ch, l);
           for (let x = 0; x < 8; x++) {
@@ -492,7 +473,7 @@ const Menu = (() => {
         const big = n >= 3 && n <= 5 ? 2 : 1, own = big === 2 ? S.spriteColours[n - 3] : n < 3 ? ORANGE : LIGHT_GREY;
         for (let r = 0; r < 21 * big; r++) {
           const y = line + r - TOP;
-          if (y < 0 || y >= VIEW) continue;                                                 // (the key help has no sprites)
+          if (y < (big === 2 ? 0 : 2) || y >= VIEW) continue;                               // (edgeSprite(): lines 57-246)
           const at = (r / big | 0) * 3, d = img[at] << 16 | img[at + 1] << 8 | img[at + 2];
           for (let i = 0; i < 24 * big; i++) {
             const px = x + i, sx = i / big | 0;
@@ -503,6 +484,10 @@ const Menu = (() => {
           }
         }
       }
+      S.bottom.forEach((word, w) => [...word].forEach((t, i) => {
+        for (let l = 0; l < 8; l++) for (let x = 0, b = glyph(screencode(t), l); x < 8; x++)
+          if (b >> (7 - x) & 1) out[(HELP - TOP + (w >> 2) * 11 + l) * 320 + HELP_X[w & 3] + i * 8 + x] = w & 1 ? S.bottomColour : WHITE;
+      }));
     }
 
     // ---- sounds ----
@@ -667,7 +652,7 @@ const Menu = (() => {
       else if (!S.idle && !S.moving && !S.closeAfter && now - S.keyAt >= 5000 && lastPos() > 0) { S.idle = true; S.dir = v.pos >= lastPos() ? -1 : 1; S.holdUntil = now; }
       moveSection(); build(); scroll(now); bottomLines(); compose();
       if (!go) {
-        S.bottom = [S.save ? 'Saving...' : 'Booting...', '']; S.bottomColour = WHITE;
+        S.bottom = [S.save ? 'Saving' : 'Boot']; S.bottomColour = WHITE;
         play('going');
         S.phase = 'fold';
         S.cut = Math.min(top() + SHOWN + 1, S.row.length) - 1;
@@ -727,7 +712,7 @@ const PALETTE = [[0,0,0],[255,255,255],[129,51,56],[117,206,200],[142,60,151],[8
 const canvas = $('screen'), ctx = canvas.getContext('2d'), small = document.createElement('canvas');
 small.width = W; small.height = H;
 const sctx = small.getContext('2d'), image = sctx.createImageData(W, H), px = new Uint32Array(image.data.buffer);
-const picture = new Uint8Array(320 * 192);
+const picture = new Uint8Array(320 * 224);
 let drawn = false;
 function show() {                       // whole pixels first, then to the size on the page
   sctx.putImageData(image, 0, 0);
@@ -739,7 +724,7 @@ function show() {                       // whole pixels first, then to the size 
 const fill = c => { px.fill(PALETTE[c]); drawn = true; };
 function showMenu() {
   px.fill(PALETTE[0]);
-  for (let y = 0; y < 192; y++) for (let x = 0, to = (y + Y0 + 4) * W + X0, at = y * 320; x < 320; x++) px[to + x] = PALETTE[picture[at + x]];
+  for (let y = 0; y < 224; y++) for (let x = 0, to = (y + Y0 + 4) * W + X0, at = y * 320; x < 320; x++) px[to + x] = PALETTE[picture[at + x]];
   drawn = true;
 }
 function show40(lines, row, col, cursor) {
@@ -1111,7 +1096,7 @@ function place() {                            // the balloon beside the line it 
   const wide = innerWidth > 900, h = canvas.clientHeight || $('start').clientHeight;
   let i = -1;
   if (mode === 'menu') i = touring ? TOUR[step].opt : menu.S.cur;
-  const y = i < 0 ? -1 : 10 + h * (Y0 + 4 + Math.max(4, Math.min(164, menu.rowY(i)))) / H;
+  const y = i < 0 ? -1 : 10 + h * (Y0 + 4 + Math.max(4, Math.min(188, menu.rowY(i)))) / H;
   helpBox.classList.toggle('free', i < 0);
   if (!wide) { helpBox.style.top = ''; return; }
   const box = helpBox.offsetHeight, top = i < 0 ? Math.max(0, (h + 20 - box) / 2) : Math.max(0, Math.min(y - 44, h + 160 - box));
