@@ -117,12 +117,12 @@ const Menu = (() => {
   const GFX_ROW = bytes('QkNERUZHSElKS0RFRktERUZLREVGS0RFRktERUxNTk9QUVJTVFVWV1hZWltcXV5bXF0gICAgICAgICAgICAgICAgICAgIF9gYWJjZGVmZ2hpamtsaWprbGlqa2xpamtsaWprbGlqa2xpamtsbW5vcHFyc3R1dmtsd3h5ent4eXp7eHl6e3h5ent4eXp7eHl6e3h5ent4eXp7eHl6e3h5fH1+f8DBwsPExcbHyMnKy8zNzs/Q0dLTyMnKx8jJysfIydTV1tfY2drb3N3e3+Dh4uPk5ebn6Onq6+zt7u/w8ebn6OXm5+jl5ufy8/T19vf4');
   const GFX_RUST = bytes('AAAAAAAAACAAAJAAAmUQAEEgAQAQEBAAIQBQFQAAIAAACABUJQBgJICECEBQAoAABQAAACQAAJBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAEAEAoABAgCEBCCoFQAlWCBUXACVfAAFRYAhZAAAEAAESAAAqAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBQAAFQAIEQgAGWABURQCEFAWAFABAFQRAIABAEAGgEAAQAABEAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCUAAAZACEVgCKVAEkFIBUCkBEBQAQBUJUJAAQpAABVAAEAAARQAAYAAAAAAAAAAAAAAAA==');
   const GFX_RUST_AT = [[250, 1], [272, 0], [24, -4], [272, -4]], GFX_RAIL = [64, 65];
-  const GFX_ICON = bytes('MzMw////7u7uqqqqgKICioIigKIiqKIigKICqqqqmZmZVVVVEREQMzMw////7u7uqqqqgKICiIIqgKICiKIigKICqqqqmZmZVVVVEREQAAAA////qqqqvb29lZWVlZWVlZWVlZWVqqqqmZmZzMMzzMMzAAAAA//AD6rwOqqo6oKq6qqq4KoKoKoJqqqpqCglKCgUKqpUBYJQAEEAA//APqq86AArgP8CD6rwCgCgEDwEAOsAAIIAADwAAOoAAKkAABQA////6qqp4AAJ4wMJ7MzJ4DA54AAJ6qqplVVVAKUAAKUAD6pQBVVQwAADPAA8A8PAD//wP//86qqpAAAAoqKhiIiJKiolAAAA+qqlFVVU////6qqp4AAJ4/PJ4/PJ4AAJ48/J48/J4AAJ6qqplVVVAAAAAAAA////6qqp7/854AAJ7z/54AAJ7/P54AAJ78AJ6qqplVVVAAAAAAAAMzMw////7u7uKqqqCqqqAlVaAlVaCqqqKqqqmZmZVVVVEREQAAAA');
+  const GFX_ICON = bytes('MzMw////7u7uqqqqgKICioIigKIiqKIigKICqqqqmZmZVVVVEREQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMw////7u7uqqqqgKICiIIqgKICiKIigKICqqqqmZmZVVVVEREQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////qqqqvb29lZWVlZWVlZWVlZWVqqqqmZmZzMMzzMMzAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP/wAOqkAP/0AOA0AOA0AOA0D6A0OpPkOl6kBU6UAAFQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//APqq86AArgP8CD6rwCgCgEDwEAOsAAIIAADwAAOoAAKkAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////6qqp4AAJ4wMJ7MzJ4DA54AAJ6qqplVVVAKUAAKUAD6pQBVVQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//AD//wP//8///93//19//ZvVWlL/pUNqq0Nra0Nra0JraYJraYNra0Nra0Nqq06aqZ+pqVPqpUD/lQApVA////6qqp4AAJ4/PJ4/PJ4AAJ48/J48/J4AAJ6qqplVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA////6qqp7/854AAJ7z/54AAJ7/P54AAJ78AJ6qqplVVVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMzMw///86qql6qqp6/6p61ap61ap6Vap6qqp6qqVFVVUBEREAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
   const GFX_SMALL = bytes('DBIWFhAOAAAMEhIeEhIAABwSHBISHAAADhAQEBAOAAAcEhISEhwAAB4QHBAQHgAAHhAcEBAQAAAOEBYSEg4AABISHhISEgAAHAgICAgcAAAGAgICEgwAABIUGBQSEgAAEBAQEBAeAAARGxUREREAABIaFhISEgAADBISEhIMAAAcEhIcEBAAAAwSEhIWDgAAHBISHBQSAAAOEAwCAhwAAB8EBAQEBAAAEhISEhIMAAASEhISDAwAABERERUbEQAAEhIMDBISAAAREQoEBAQAAB4CBAgQHgAAGBAQEBAQGAACAggOCAgeABgICAgICBgAAAQODgQEBAQACAgPDwgIAAAAAAAAAAAACAgICAgACAAUFAAAAAAAAAofCgofCgAACA4QDAIcCAAREgQIEhIAAAgUCBUSDQAACAgAAAAAAAAECBAQEAgEABAIBAQECBAAABQIHAgUAAAACAgcCAgAAAAAAAAACAgQAAAAHAAAAAAAAAAAAAAIAAICBAgQEAAADBIWGhIMAAAIGAgICBwAAAwSAgwQHgAAHAIMAgIcAAAEDBQeBAQAAB4QHAICHAAADBAcEhIMAAAeAgQICAgAAAwSDBISDAAADBISDgIMAAAAAAgAAAgAAAAACAAACAgQAAQIEAgEAAAAABwAHAAAAAAQCAQIEAAADBIECAAIAAA=');
 
-  const BLACK = 0, WHITE = 1, CYAN = 3, GREEN = 5, BLUE = 6, YELLOW = 7, ORANGE = 8, BROWN = 9, LIGHT_RED = 10, DARK_GREY = 11, LIGHT_BLUE = 14, LIGHT_GREY = 15, METAL = 9;
+  const BLACK = 0, WHITE = 1, RED = 2, CYAN = 3, GREEN = 5, BLUE = 6, YELLOW = 7, ORANGE = 8, BROWN = 9, DARK_GREY = 11, GREY = 12, LIGHT_BLUE = 14, LIGHT_GREY = 15, METAL = 9;
   const NONE = 0, UP = 1, DOWN = 2, LEFT = 3, RIGHT = 4, SAVE = 5, BOOT = 6, SPACE = 7, F1 = 8;
-  const I_BOOT = 0, I_SPEED = 1, I_TURBO = 2, I_REU = 3, I_KERNAL = 4, I_BASIC = 5, I_CART = 6, I_COL80 = 7, I_JINGLE = 8, I_MIDI = 9, ITEM_COUNT = 10;
+  const I_BOOT = 0, I_SPEED = 1, I_TURBO = 2, I_REU = 3, I_KERNAL = 4, I_BASIC = 5, I_CART = 6, I_COL80 = 7, I_JINGLE = 8, I_CHECK = 9, I_MIDI = 10, ITEM_COUNT = 11;
   const TOP = 55, SPLIT = 246, SHOWN = 24, VIEW = 192, HELP = 251, ICONS = 30, LINES = 249;   // (a PAL C64: the view TALL)
   const FRAME_MS = 312 * 63 / 985.248;
 
@@ -131,8 +131,8 @@ const Menu = (() => {
   const SPEEDS = ['1 MHz', '2 MHz', '4 MHz', '8 MHz', '20 MHz (SuperCPU)', '24 MHz', '32 MHz', '40 MHz', '48 MHz', '64 MHz', 'Max'];
   const TURBOS = ['Off (always the speed)', 'C128 ($D030 bit 0)', 'U64 ($D031 speed)', 'U64 ($D031 + $D030 bit 0)'];
   const REUS = ['Off', '256KB (1764)', '512KB (1750)', '8MB'];
-  const LABELS = ['BOOT MODE', 'SPEED', 'TURBO CTRL', 'REU', 'KERNAL', 'BASIC', 'CARTRIDGE', '80 COLUMNS', 'SID JINGLE', 'MIDI'];
-  const COL80 = ['Off (no copper)', 'On, copper (CTRL+_ X)'], JINGLE = ['On', 'Off'];
+  const LABELS = ['BOOT MODE', 'SPEED', 'TURBO CTRL', 'REU', 'KERNAL', 'BASIC', 'CARTRIDGE', '80 COLUMNS', 'SID JINGLE', 'DRUM CHECK', 'MIDI'];
+  const COL80 = ['Off (no copper)', 'On, copper (CTRL+_ X)'], LEVELS = ['Off', '25%', '50%', '75%', '100%'];
   const PORTS = ['Off', 'Serial (RX/TX pins)', 'USB-C to computer'];
   const PORT_HELP = [['No MIDI, no modem.', '', ''], ['On the UART header: TX out, RX in.', '3.3V. MIDI needs a circuit for it.', 'The console is then on USB only.'],
     ['A Mac or PC sees a MIDI port,', 'Chimera-64. No other hardware.', '']];
@@ -145,25 +145,23 @@ const Menu = (() => {
     ['Maplin', 'Maplin', '$DF00-$DF01  IRQ', 'Maplin DIY kit', 'The REU is off with it (it is at', '$DF00 too)'],
     ['Moog Song Producer', 'Moog Song Producer', '$DE00-$DE07  IRQ', 'MIDI IN and output W. Nothing comes', 'out of X, Y, Z and the drum triggers', 'Experimental'],
     ['Kerberos', 'Kerberos', '$DE39/$DE3A choose the address, IRQ,', 'NMI. As Sequential until then.', 'Its MIDI only, not its flash and RAM', ''],
-    ['SID drums (no cartridge)', 'SID drums', "The music's drums on channel 10", '', 'Knows Arkanoid, Armalyte, Commando,', 'Monty, Turbo Outrun and Wizball'],
+    ['SID drums (no cartridge)', 'SID drums', "The music's drums on channel 10", '', 'Last tune: Wizball', ''],
     ['SwiftLink (modem)', 'SwiftLink', '$DE00-$DE03  NMI. Not MIDI: a serial', 'port for a modem, up to 38400 baud:', 'a WiFi modem on RX/TX, or the USB-C', 'to a computer (tools/swiftlink.py)']];
   const SWIFTLINK = 9;
 
   // The settings as saved: settingsDefaults(). ROMs are their places in the lists; speeds and so on their places too.
   const defaults = () => ({ boot: 2, speed: 0, turbo: 0, reu: 3, kernal: 0, basic: 0, cart: 0, col80: 0, mute: 0,
     ink: 0, paper: 0, frame: 0, colour: 0, speed6510: 0, speed65816: 0, turbo6510: 0, turbo65816: 0, vCol80: 0, vCart: 0, vCartSet: 0,
-    midi: 0, port: 0, unknown: 0, only: 0, df00: {} });   // df00: the EasyFlash carts (their places) with the REU there
+    midi: 0, port: 0, unknown: 0, only: 0, checkOff: 0, muteVol: 0, checkVol: 0, learned: 12, df00: {} });   // df00: the EasyFlash carts (their places) with the REU there
 
   // ---- texts ----
-  const GROUPS = ['PROCESSOR', 'MEMORY AND ROMS', 'SCREEN AND SOUND', 'KEYS'];
-  const KEYS = [['CRSR up/down', 'Choose a line'], ['CRSR left/right', 'Change it'], ['SPACE', 'Show its choices'],
-    ['A-Z 0-9', 'Jump to a ROM'], ['RETURN', 'Save and boot'], ['RUN/STOP', 'Boot without saving']];
+  const GROUPS = ['PROCESSOR', 'MEMORY AND ROMS', 'SCREEN AND SOUND'];
   const COLOUR_NAMES = ['Black', 'White', 'Red', 'Cyan', 'Purple', 'Green', 'Blue', 'Yellow',
     'Orange', 'Brown', 'Light red', 'Dark grey', 'Grey', 'Light green', 'Light blue', 'Light grey'];
   const HELP_TEXT = ['Which processor runs the C64', 'The most it runs at. 1 MHz = a C64', 'How programs switch the speed',
     'Extra memory, for programs using it', "The C64's operating system", "The C64's BASIC language",
     'None: a real one still works', 'An 80 column screen for BASIC', "The boot tune and the menu's sounds",
-    'Music keyboards, synths, computers'];
+    'MIDI drum fill at start (SID drums)', 'Music keyboards, synths, computers'];
   const NOTE_MODES = ['The board does nothing', '1 MHz, 40 columns, 8K/16K carts', "The C64's processor, 1 to 64 MHz", 'As a SuperCPU: 20 MHz, up to max'];
   const NOTE_TURBO = ["Programs can't change it", '1 MHz until a program turns it up', 'Programs pick any speed up to it', 'The same, with bit 0 as its switch'];
   const HEADINGS = ['PORT (left/right)', 'CARTRIDGE (up/down)', 'Not with FC3, EasyFlash, Simons BASIC', 'COLOURS (D: defaults)'];
@@ -178,7 +176,8 @@ const Menu = (() => {
     list: ['CRSR', 'move', 'A-Z', 'jump', 'RETURN', 'choose', 'R/STOP', 'back'],
     choices: ['CRSR', 'move', '', '', 'RETURN', 'choose', 'R/STOP', 'back'],
     midi: ['UP/DN', 'cart', 'L/R', 'port', 'RETURN', 'choose', 'R/STOP', 'back'],
-    c80: ['CRSR', 'change', 'D', 'reset', 'RETURN', 'back', 'R/STOP', 'back'] };
+    c80: ['CRSR', 'change', 'D', 'reset', 'RETURN', 'back', 'R/STOP', 'back'],
+    c80on: ['CRSR', 'change', 'D', 'reset', 'RETURN', 'choose', 'R/STOP', 'back'] };      // (on Off or On)
 
   // ---- sounds: waveform, decay, voice 1's pitch ($D401), a step a frame ----
   const SOUNDS = {
@@ -186,10 +185,21 @@ const Menu = (() => {
     changed: [0x10, 0x04, [0x30, 0x30, 0x40, 0x40, 0x40]],
     opened: [0x10, 0x09, [0x10, 0x14, 0x18, 0x1C, 0x20, 0x26, 0x2C, 0x34, 0x3C]],
     closed: [0x10, 0x09, [0x3C, 0x32, 0x2A, 0x22, 0x1C, 0x17, 0x13, 0x10]],
-    going: [0x20, 0x0B, [0x06, 0x07, 0x08, 0x09, 0x0B, 0x0D, 0x0F, 0x12, 0x15, 0x19, 0x1D, 0x22,
-      0x28, 0x2F, 0x37, 0x40, 0x4A, 0x55, 0x60, 0x60, 0x60, 0x60, 0x60, 0x60]] };
+    going: 22 };
+  // Out of the menu: the start's jingle played backwards. [frame, register, value]; "going" is its frames.
+  const BACKWARDS = [
+    [ 0, 24, 0x0F ], [ 0, 2, 0x85 ], [ 0, 3, 0x03 ], [ 0, 0, 0x68 ], [ 0, 1, 0xAF ], [ 0, 7, 0xA1 ], [ 0, 8, 0x6D ],
+    [ 0, 14, 0xDA ], [ 0, 15, 0x2B ], [ 0, 19, 0x9F ], [ 0, 18, 0x11 ], [ 5, 12, 0x8F ], [ 5, 11, 0x15 ], [ 7, 5, 0x5F ],
+    [ 7, 4, 0x41 ], [ 10, 4, 0x00 ], [ 10, 11, 0x00 ], [ 10, 18, 0x00 ], [ 12, 0, 0xB4 ], [ 12, 1, 0x57 ], [ 12, 7, 0xD1 ],
+    [ 12, 8, 0x36 ], [ 12, 14, 0xED ], [ 12, 15, 0x15 ], [ 12, 12, 0x6F ], [ 12, 19, 0x6F ], [ 12, 11, 0x15 ],
+    [ 12, 18, 0x11 ], [ 13, 5, 0x4F ], [ 13, 4, 0x41 ], [ 15, 4, 0x00 ], [ 15, 11, 0x00 ], [ 15, 18, 0x00 ],
+    [ 17, 0, 0xDA ], [ 17, 1, 0x2B ], [ 17, 7, 0x68 ], [ 17, 8, 0x1B ], [ 17, 14, 0xF7 ], [ 17, 15, 0x0A ],
+    [ 17, 12, 0x7F ], [ 17, 19, 0x7F ], [ 17, 11, 0x15 ], [ 17, 18, 0x11 ], [ 19, 5, 0x4F ], [ 19, 4, 0x41 ],
+    [ 21, 4, 0x00 ], [ 21, 11, 0x00 ], [ 21, 18, 0x00 ]];
   // What a sound writes to the SID in its frame n (0 on): [register, value]; null after its last.
-  function soundWrites([wave, decay, pitch], n) {
+  function soundWrites(sound, n) {
+    if (sound === SOUNDS.going) return n === 0 ? [[4, 0], [5, 0], [6, 0]] : n > sound ? null : BACKWARDS.filter(([f]) => f === n - 1).map(([, r, b]) => [r, b]);
+    const [wave, decay, pitch] = sound;
     if (n === 0) return [[4, wave], [5, 0], [6, 0]];
     if (n <= pitch.length) return [[0, 0], [1, pitch[n - 1]], ...(n === 1 ? [[5, decay], [4, wave | 1]] : [])];
     return n === pitch.length + 1 ? [[4, wave], [5, 0]] : null;
@@ -223,6 +233,7 @@ const Menu = (() => {
     const passive = () => sel[I_BOOT] === 1, virtual = m => m >= 2;
     const locked = i => passive() && (i === I_SPEED || i === I_TURBO || i === I_COL80 || i === I_MIDI);
     const cartOK = i => !i || !!roms.carts[i].small;
+    const cartCant = i => !!roms.carts[i].hw && ![3, 4, 32].includes(roms.carts[i].hw);   // a kind the board doesn't emulate
     // $DF00 (cart/df00.h): 0 nothing there, 1 EasyFlash's RAM, 2 the REU in its place, 3 the FC3 itself
     const cartDf00 = i => roms.carts[i].hw === 3 ? 3 : roms.carts[i].hw !== 32 ? 0 : (s.df00[i] ?? !!roms.carts[i].libReu) ? 2 : 1;
     const cartDf00Change = i => roms.carts[i].hw === 32 && (s.df00 = { ...s.df00, [i]: cartDf00(i) === 1 }, true);
@@ -250,10 +261,10 @@ const Menu = (() => {
       }
     }
     const COUNT = [4, 11, 4, 4, 0, 0, 0, 2, 2, MIDI_COUNT];
-    const count = i => i === I_JINGLE ? 2 : locked(i) ? 1 : isList(i) ? lists[i].length : COUNT[i];
-    const choice = (i, n) => isList(i) ? lists[i][n].name : [MODES, SPEEDS, TURBOS, REUS, , , , COL80, JINGLE][i][n];
-    const current = i => i === I_COL80 ? s.col80 : i === I_JINGLE ? s.mute : sel[i];
-    const allowed = (i, n) => i === I_CART ? !passive() || cartOK(n) : !(i === I_SPEED && sel[I_BOOT] === 3 && n === 9);
+    const count = i => i === I_JINGLE || i === I_CHECK ? LEVELS.length : locked(i) ? 1 : isList(i) ? lists[i].length : COUNT[i];
+    const choice = (i, n) => isList(i) ? lists[i][n].name : [MODES, SPEEDS, TURBOS, REUS, , , , COL80, LEVELS, LEVELS][i][n];
+    const current = i => i === I_COL80 ? s.col80 : i === I_JINGLE ? s.mute ? 0 : 4 - s.muteVol : i === I_CHECK ? s.checkOff ? 0 : 4 - s.checkVol : sel[i];
+    const allowed = (i, n) => i === I_CART ? passive() ? cartOK(n) : !cartCant(n) : !(i === I_SPEED && sel[I_BOOT] === 3 && n === 9);
     function value(i) {
       if (i === I_REU && reuOff()) return REUS[0];
       if (i !== I_MIDI) return choice(i, current(i));
@@ -262,7 +273,8 @@ const Menu = (() => {
       return port ? (port === 2 ? 'USB: ' : 'DIN: ') + MIDI[s.midi][1] : 'Off';
     }
     function setTo(i, n) {
-      if (i === I_JINGLE) { s.mute = n; return; }
+      if (i === I_JINGLE) { s.mute = n ? 0 : 1; if (n) s.muteVol = 4 - n; return; }
+      if (i === I_CHECK) { s.checkOff = n ? 0 : 1; if (n) s.checkVol = 4 - n; return; }
       if (i === I_COL80) { s.col80 = n; return; }
       if (i !== I_BOOT) { sel[i] = n; return; }
       rememberMode(sel[I_BOOT]); sel[I_BOOT] = n; enterMode(n);
@@ -286,14 +298,14 @@ const Menu = (() => {
     const lineOf = y => TOP + y - v.pos + (gapStart() && y >= v.gapRow * 8 ? v.gap : 0);
 
     // ---- the page's rows ----
-    const S = { row: [], childAt: 0, children: 0, cur: 0, open: false, pick: 0, port: 0, unknown: false, only: false,
+    const S = { row: [], childAt: 0, children: 0, cur: 0, open: false, pick: 0, port: 0, unknown: false, only: false, forget: false, forgetKept: false,
       c80Default: false, c80: [0, 0, 0], moving: 0, shown: 0, closeAfter: false, bar: [], pending: NONE, keyAt: 0, holdUntil: 0,
       idle: false, dir: 0, cut: 330, bottom: BOTTOM.closed, bottomColour: CYAN, sound: null, soundAt: 0, soundOn: false,
       phase: 'run', save: false, held: true };
     const s1 = new Uint8Array(1000), col = new Uint8Array(1000), sid = new Uint8Array(32);
     let sprites = [];
     const add = (kind, item = 0, n = 0) => S.row.push({ kind, item, n });
-    const noteText = (i, n) => i === I_CART ? df00Text(n, S.pick === n) : i === I_BOOT ? NOTE_MODES[n] : i === I_TURBO ? NOTE_TURBO[n] : null;
+    const noteText = (i, n) => i === I_CART ? cartCant(n) ? 'Not supported yet' : df00Text(n, S.pick === n) : i === I_BOOT ? NOTE_MODES[n] : i === I_TURBO ? NOTE_TURBO[n] : null;
     function addChildren(i) {
       if (i === I_MIDI) {
         add('HEADING', i, 0);
@@ -309,7 +321,7 @@ const Menu = (() => {
         add('HEADING', i, 3);
         for (let n = 0; n < 4; n++) add('C80_COLOUR', i, n);
       } else for (let n = 0; n < count(i); n++) {
-        if (!allowed(i, n)) continue;
+        if (!allowed(i, n) && !(i === I_CART && !passive() && cartCant(n))) continue;
         add('CHOICE', i, n);
         if (noteText(i, n)) add('NOTE', i, n);
       }
@@ -332,9 +344,6 @@ const Menu = (() => {
           }
         }
       }
-      add('GROUP', 0, 3); add('BLANK');
-      for (let i = 0; i < 6; i++) add('KEY', 0, i);
-      add('BLANK');
       add('END', 0, 0); add('END', 0, 1);
     }
     const isPick = r => r.kind === 'CHOICE' || r.kind === 'C80_CHOICE' ? S.pick === r.n : r.kind === 'C80_COLOUR' && S.pick === r.n + 2;
@@ -390,7 +399,7 @@ const Menu = (() => {
         case 'HELP': put(c, 3, helpText(r.item), GREEN, 36); break;
         case 'CHOICE': {
           const is = S.pick === r.n;
-          put(c, 2, ' ' + (r.item === I_MIDI ? MIDI[r.n][0] : name(r.item, r.n)).slice(0, 33), is ? YELLOW : WHITE, 36, is);
+          put(c, 2, ' ' + (r.item === I_MIDI ? MIDI[r.n][0] : name(r.item, r.n)).slice(0, 33), is ? YELLOW : r.item === I_CART && cartCant(r.n) ? GREEN : WHITE, 36, is);
           break;
         }
         case 'NOTE': put(c, 5, noteText(r.item, r.n), GREEN); break;
@@ -401,7 +410,10 @@ const Menu = (() => {
         case 'PORT_NOTE': put(c, 4, PORT_HELP[S.port][r.n], GREEN, 35); break;
         case 'MIDI_NOTE':
           if (r.n === 1 && S.pick === SID_DRUMS) put(c, 2, S.only ? 'SID drums: MIDI          D changes it' : 'SID drums: Both          D changes it', YELLOW);
-          else put(c, 2, MIDI[S.pick][2 + r.n], GREEN, 37);
+          else if (r.n === 3 && S.pick === SID_DRUMS) put(c, 2, !s.learned ? 'Learned tunes: none' : S.forget ? 'Learned tunes: forget    F keeps them'
+            : 'Learned tunes: ' + String(s.learned).padEnd(2) + '      F forgets them', s.learned ? YELLOW : GREEN);
+          else if (r.n === 2 && S.pick === SID_DRUMS && (s.col80 || !cartOK(sel[I_CART]))) put(c, 2, s.col80 ? 'OFF: they need 80 COLUMNS off' : 'OFF: not with this CARTRIDGE', WHITE);
+          else put(c, 2, MIDI[S.pick][2 + r.n], r.n === 2 && S.pick === SID_DRUMS ? WHITE : GREEN, 37);
           break;
         case 'HEADING':
           if (r.n === 2 && S.pick === SID_DRUMS) put(c, 2, S.unknown ? 'Unknown tunes: on        U changes it' : 'Unknown tunes: off       U changes it', YELLOW);
@@ -419,7 +431,6 @@ const Menu = (() => {
           put(c, 14, is ? `<${t}>` : ` ${t} `, is ? YELLOW : WHITE, 14, is);
           break;
         }
-        case 'KEY': put(c, 2, KEYS[r.n][0], GREEN); put(c, 18, KEYS[r.n][1], WHITE); break;
       }
       return c;
     }
@@ -465,20 +476,20 @@ const Menu = (() => {
         [MIDI_PLUG, midi ? LIGHT_GREY : DARK_GREY, !midi ? 'MIDI' : s.port === 2 ? 'USB' : 'DIN'],
         [WIFI, modem && s.port === 1 ? CYAN : DARK_GREY, 'WIFI'],
         [VDU, DARK_GREY, 'VDU'],
-        [DRUMS, drums ? LIGHT_RED : DARK_GREY, 'CH10'],
+        [DRUMS, drums ? RED : DARK_GREY, ''],
         [col80 ? SCREEN80 : SCREEN40, on ? LIGHT_BLUE : DARK_GREY, col80 ? '80' : '40'],
-        [ROM, own ? ORANGE : DARK_GREY, own || 'C64']];
+        [ROM, own ? GREY : DARK_GREY, own || 'C64']];
     }
     function drawIcons(all) {
       S.icon.forEach(([image, own, word], n) => {
         const x0 = 8 + n * 40, off = own === DARK_GREY;
-        for (let y = 0; y < 13; y++) for (let x = 0; x < 24; x++) {
-          const q = GFX_ICON[image * 39 + y * 3 + (x >> 3)] >> (6 - (x & 6)) & 3;
+        for (let y = 0; y < 21; y++) for (let x = 0; x < 24; x++) {      // (13 and a word; the drum: 21)
+          const q = GFX_ICON[image * 63 + y * 3 + (x >> 3)] >> (6 - (x & 6)) & 3;
           if (q) all[y * 320 + x0 + x] = off ? (q > 1 ? own : BLACK) : q === 1 ? BLUE : q === 2 ? own : WHITE;
         }
         [...word].forEach((t, i) => {
           for (let y = 0; y < 7; y++) for (let x = 0; x < 5; x++)
-            if (GFX_SMALL[(screencode(t) & 63) * 8 + y] >> (4 - x) & 1) all[(14 + y) * 320 + x0 + ((24 - word.length * 5) >> 1) + 1 + i * 5 + x] = own;
+            if (GFX_SMALL[(screencode(t) & 63) * 8 + y] >> (4 - x) & 1) all[(14 + y) * 320 + x0 + ((24 - word.length * 5) >> 1) + 1 + i * 5 + x] = own === GREY ? LIGHT_GREY : own;
         });
       });
     }
@@ -567,14 +578,14 @@ const Menu = (() => {
       v.pos = clampPos(v.pos + (d < 0 ? -step : step));
     }
     function bottomLines() {
-      S.bottom = !S.open ? canOpen(S.cur) ? BOTTOM.closed : BOTTOM.locked : S.cur === I_MIDI ? BOTTOM.midi : S.cur === I_COL80 ? BOTTOM.c80 : isList(S.cur) ? BOTTOM.list : BOTTOM.choices;
+      S.bottom = !S.open ? canOpen(S.cur) ? BOTTOM.closed : BOTTOM.locked : S.cur === I_MIDI ? BOTTOM.midi : S.cur === I_COL80 ? S.pick < 2 ? BOTTOM.c80on : BOTTOM.c80 : isList(S.cur) ? BOTTOM.list : BOTTOM.choices;
       S.bottomColour = CYAN;
     }
 
     // ---- opening and closing ----
     function openItem() {
       S.open = true;
-      if (S.cur === I_MIDI) { S.port = s.port; S.pick = s.midi || 1; S.unknown = s.unknown === 1; S.only = s.only === 1; }
+      if (S.cur === I_MIDI) { S.port = s.port; S.pick = s.midi || 1; S.unknown = s.unknown === 1; S.only = s.only === 1; S.forget = S.forgetKept; }
       else if (S.cur === I_COL80) {
         S.pick = s.col80 ? 1 : 0;
         S.c80Default = !((s.ink | s.paper | s.frame) & 0x80);
@@ -588,7 +599,7 @@ const Menu = (() => {
     }
     function closeItem(take) {
       if (S.cur === I_COL80) [s.ink, s.paper, s.frame] = S.c80Default ? [0, 0, 0] : S.c80.map(c => 0x80 | c);
-      else if (take && S.cur === I_MIDI) { s.midi = S.pick; s.port = S.port; s.unknown = +S.unknown; s.only = +S.only; }
+      else if (take && S.cur === I_MIDI) { s.midi = S.pick; s.port = S.port; s.unknown = +S.unknown; s.only = +S.only; S.forgetKept = S.forget && S.pick === SID_DRUMS; }
       else if (take) setTo(S.cur, S.pick);
       S.closeAfter = true;
       play('closed');
@@ -600,7 +611,13 @@ const Menu = (() => {
         S.shown = Math.max(0, Math.min(S.children * 8, GLIDE, (SHOWN + 1 - (S.childAt - top())) * 8));
       }
       if (!S.moving) return;
+      const was = S.shown;
       S.shown += S.moving * (S.children > 12 ? 4 : 2);
+      if (S.moving > 0 && was) {           // at the page's end it scrolls as the section opens. A long way: open enough
+        const to = Math.min((S.childAt + S.children + 1) * 8 - VIEW, (findRow(true) - 1) * 8);
+        const need = to - (S.row.length * 8 + v.gap - VIEW - was);                         // for scroll() to get there
+        if (to - v.pos > GLIDE && S.shown < need) S.shown = need & ~3;
+      }
       if (S.moving < 0 && S.shown <= 0) { S.moving = 0; S.open = false; }
       else if (S.moving > 0 && (S.shown >= S.children * 8 || (S.childAt + (S.shown >> 3) > top() + SHOWN && v.pos === wantedPos()))) S.moving = 0;
     }
@@ -631,12 +648,13 @@ const Menu = (() => {
       else if (k === UP || k === DOWN) { S.pick = (S.pick - 1 + (k === UP ? MIDI_COUNT - 2 : 1)) % (MIDI_COUNT - 1) + 1; play('moved'); }
       else if (k === 85 && S.pick === SID_DRUMS) { S.unknown = !S.unknown; play('changed'); }
       else if (k === 68 && S.pick === SID_DRUMS) { S.only = !S.only; play('changed'); }
+      else if (k === 70 && S.pick === SID_DRUMS && s.learned) { S.forget = !S.forget; play('changed'); }
       else if (k === SAVE || k === SPACE) closeItem(true);
       else if (k === BOOT) closeItem(false);
     }
     function keyInCol80(k) {
       if (k === UP || k === DOWN) { S.pick = (S.pick + (k === UP ? 5 : 1)) % 6; play('moved'); }
-      else if (k === SAVE || k === BOOT) closeItem(true);
+      else if (k === SAVE || k === BOOT) { if (k === SAVE && S.pick < 2 && !locked(I_COL80)) s.col80 = S.pick; closeItem(true); }
       else if (k === 68) { S.c80 = [WHITE, BLACK, BLACK]; S.c80Default = true; s.colour = 0; play('changed'); }
       else if (k === LEFT || k === RIGHT || k === SPACE) {
         if (S.pick < 2) { if (!locked(I_COL80) && s.col80 !== S.pick) { s.col80 = S.pick; play('changed'); } }
@@ -649,7 +667,7 @@ const Menu = (() => {
       S.idle = false;
       if (hidden && k !== SAVE && k !== BOOT) return true;
       if (S.open) { (S.cur === I_MIDI ? keyInMidi : S.cur === I_COL80 ? keyInCol80 : keyInList)(k); return true; }
-      if (k === SAVE || k === BOOT) { S.save = k === SAVE; return false; }
+      if (k === SAVE || k === BOOT) { S.save = k === SAVE; if (S.save && S.forgetKept) s.learned = 0; return false; }
       if (k === UP || k === DOWN) { S.cur = (S.cur + (k === DOWN ? 1 : ITEM_COUNT - 1)) % ITEM_COUNT; play('moved'); }
       else if (k === LEFT || k === RIGHT) { if (!optLocked(S.cur)) { stepTo(S.cur, k === LEFT); play('changed'); } }
       else if (k === SPACE) { if (canOpen(S.cur)) openItem(); }
@@ -788,7 +806,7 @@ function show80(lines, row, col, cursor, [ink, paper, frame]) {
 const CLOCK = 985248, RATE = [9, 32, 63, 95, 149, 220, 267, 313, 392, 977, 1954, 3126, 3907, 11720, 19532, 31251];
 function renderSid(writes, seconds, hz) {     // writes: [cycle, register, value], in order
   const out = new Float32Array(seconds * hz | 0), step = CLOCK / hz;
-  const V = [0, 1, 2].slice(0, 1 + Math.max(...writes.map(([, r]) => r === 24 ? 0 : r / 7 | 0))).map(() => ({ f: 0, c: 0, ad: 0, sr: 0, acc: 0, env: 0, st: 2, rate: 0, exp: 0 }));
+  const V = [0, 1, 2].slice(0, 1 + Math.max(...writes.map(([, r]) => r === 24 ? 0 : r / 7 | 0))).map(() => ({ f: 0, c: 0, pw: 0, ad: 0, sr: 0, acc: 0, env: 0, st: 2, rate: 0, exp: 0 }));
   let w = 0, vol = 8, cycle = 0;
   for (let n = 0; n < out.length; n++) {
     let sum = 0, count = 0;
@@ -798,6 +816,7 @@ function renderSid(writes, seconds, hz) {     // writes: [cycle, register, value
         if (r === 24) { vol = b & 15; continue; }
         const v = V[r / 7 | 0], k = r % 7;
         if (k === 0) v.f = v.f & 0xFF00 | b; else if (k === 1) v.f = v.f & 255 | b << 8;
+        else if (k === 2) v.pw = v.pw & 0xF00 | b; else if (k === 3) v.pw = v.pw & 255 | (b & 15) << 8;
         else if (k === 4) { if (b & 1 && !(v.c & 1)) v.st = 0; else if (!(b & 1)) v.st = 2; v.c = b; }
         else if (k === 5) v.ad = b; else if (k === 6) v.sr = b;
       }
@@ -813,7 +832,8 @@ function renderSid(writes, seconds, hz) {     // writes: [cycle, register, value
           }
         }
         if (!v.env) continue;
-        const a = v.acc >> 12, wave = v.c & 0x10 ? (a & 0x800 ? ~a : a) << 1 & 0xFFF : v.c & 0x20 ? a : 2048;
+        const a = v.acc >> 12, by = v.c & 4 ? V[(V.indexOf(v) + 2) % 3].acc >> 12 : 0;   // (ring modulation: by the voice before it)
+        const wave = v.c & 0x10 ? ((a ^ by) & 0x800 ? ~a : a) << 1 & 0xFFF : v.c & 0x20 ? a : v.c & 0x40 ? a >= v.pw ? 4095 : 0 : 2048;
         sum += (wave - 2048) * v.env;
       }
     }
@@ -823,18 +843,18 @@ function renderSid(writes, seconds, hz) {     // writes: [cycle, register, value
 }
 function menuWrites(sound) {
   const w = [[0, 24, 8]];
-  for (let n = 0, r; (r = Menu.soundWrites(sound, n)); n++) for (const [a, b] of r) w.push([n * 19656, a, b]);
+  for (let n = 0, r; (r = Menu.soundWrites(sound, n)); n++) for (const [a, b] of r) w.push([n * 19656, a, a === 24 ? 11 : b]);   // (15 on the C64: too loud here)
   return w;
 }
-function jingleWrites() {                     // C64Prg/boot_sid.inc: three saws up an octave, then three bells
-  const w = [[0, 24, 11]]; let t = 100;
-  for (const v of [14, 7, 0]) w.push([t, v + 5, 0x30], [t, v + 6, 0xA0], [t, v + 4, 0x21]);
-  for (let i = 0; i < 128; i++, t += 1155) { const f = 937 + (i * (7 + 82 / 256) | 0); [f, f * 2, f * 4].forEach((f, v) => w.push([t, v * 7, f & 255], [t, v * 7 + 1, f >> 8])); }
-  for (const v of [0, 7, 14]) w.push([t, v + 4, 0x20]);
-  t += 9000;
-  [[14985, 0xF8], [29970, 0x88], [44903, 0x57]].forEach(([f, sr], n) => { const v = n * 7;
-    w.push([t, v, f & 255], [t, v + 1, f >> 8], [t, v + 5, 0], [t, v + 6, sr], [t, v + 4, 0x11]); t += 9000; });
-  for (const v of [0, 7, 14]) w.push([t, v + 4, 0x10]);
+function jingleWrites() {                     // C64Prg/boot_sid.inc: three metallic strikes, each an octave up (there at volume 15)
+  const w = [[0, 24, 11], [0, 2, 0x85], [0, 3, 3], [0, 5, 2], [0, 6, 2], [0, 12, 6], [0, 13, 4], [0, 19, 8], [0, 20, 6]], FRAME = 19700; let t = 100;
+  [[0x2BDA, 0x1B68, 0x0AF7], [0x57B4, 0x36D1, 0x15ED], [0xAF68, 0x6DA1, 0x2BDA]].forEach((f, n) => {
+    f.forEach((f, v) => w.push([t, v * 7, f & 255], [t, v * 7 + 1, f >> 8], [t, v * 7 + 4, [0x41, 0x15, 0x11][v]]));
+    if (n === 2) return;
+    t += FRAME * (5 - n);
+    w.push([t, 4, 0x40], [t, 11, 0x14]);      // (the bell under them, voice 3, rings on)
+    t += FRAME;
+  });
   return w;
 }
 let audio = null, muted = false, playing = null;
@@ -849,11 +869,14 @@ function initAudio() {
   make('jingle', jingleWrites(), .75);
   for (const [n, s] of Object.entries(Menu.SOUNDS)) make(n, menuWrites(s), n === 'going' ? .75 : .45);
 }
-function sound(name) {
+function sound(name, settings = menu && menu.settings) {
   if (playing) { try { playing.stop(); } catch {} playing = null; }
   if (!name || !audio || muted) return;
   playing = audio.createBufferSource();
-  playing.buffer = buffers[name]; playing.connect(audio.destination); playing.start();
+  playing.buffer = buffers[name]; 
+  const gain = audio.createGain();
+  gain.gain.value = 1 - (settings ? settings.muteVol : 0) / 4;
+  playing.connect(gain); gain.connect(audio.destination); playing.start();
 }
 
 // ---- the C64: off, starting, the menu, the KERNAL's start, BASIC ----
@@ -878,7 +901,7 @@ function features(on) {
 }
 function openMenu() {
   menu = Menu.create({ ...saved }, ROMS);
-  menu.onSound = sound;
+  menu.onSound = name => sound(name);
   menu.start(ticks * FRAME_MS);
   mode = 'menu'; stepFlags = {}; stepDone = false;
 }
@@ -910,7 +933,7 @@ function tick() {
   if (mode === 'power') {
     while (stage + 1 < BOOT_STAGES.length && BOOT_STAGES[stage + 1][0] <= now) {
       fill(BOOT_STAGES[++stage][1]);
-      if (stage === (calm ? 0 : 2) && !saved.mute) sound('jingle');
+      if (stage === (calm ? 0 : 2) && !saved.mute) sound('jingle', saved);
       if (stage === (calm ? 1 : 4)) sound(null);
     }
     if (stage === BOOT_STAGES.length - 1) openMenu();
@@ -988,9 +1011,9 @@ function letters() {                          // the letters that do something h
   let t = 'Letter keys appear here when they do something', k = [];
   if (mode === 'menu') {
     const { S } = menu, L = { 4: ROMS.kernals, 5: ROMS.basics, 6: ROMS.carts }[S.cur];
-    if (L) { t = 'Jump to'; k = [...new Set(L.map((r, i) => menu.settings && menu.sel[0] === 1 && S.cur === 6 && i && !r.small ? '' : r.name[0]))].filter(Boolean).sort(); }
+    if (L) { t = 'Jump to'; k = [...new Set(L.map((r, i) => S.cur === 6 && i && (menu.sel[0] === 1 ? !r.small : r.hw === 1) ? '' : r.name[0]))].filter(Boolean).sort(); }
     else if (S.open && S.cur === 7) { t = 'Default colours'; k = ['D']; }
-    else if (S.open && S.cur === 9 && S.pick === 8) { t = 'SID drums'; k = ['D', 'U']; }
+    else if (S.open && S.cur === 10 && S.pick === 8) { t = 'SID drums'; k = ['D', 'U', 'F']; }
   }
   const now = t + k;
   if (now === lettersFor) return;
@@ -1000,7 +1023,7 @@ function letters() {                          // the letters that do something h
 
 // ---- the balloons: a tour, and a tip for each option ----
 const K = s => `<kbd>${s}</kbd>`;
-const nav = i => { const { S } = menu; return S.cur === i ? NONE : S.open ? BOOT : S.cur === 9 && i === 0 ? DOWN : S.cur < i ? DOWN : UP; };
+const nav = i => { const { S } = menu; return S.cur === i ? NONE : S.open ? BOOT : S.cur === 10 && i === 0 ? DOWN : S.cur < i ? DOWN : UP; };
 // opt: the option pointed at; done: seen every frame; key: Show me's next key
 const TOUR = [
   { opt: 1, title: 'Find your way round', text: `Every option is on this one page. ${K('CRSR ↓')} and ${K('CRSR ↑')} choose a line. Move down to SPEED.`,
@@ -1028,10 +1051,10 @@ const TOUR = [
     eg: `once BASIC is running, ${K('CTRL')} with the ← key at the top left, then ${K('X')}, swaps between 40 and 80 columns.`,
     done: () => menu.settings.col80 === 1 && !menu.S.open && menu.S.cur === 7,
     key: () => { const { S, settings: s } = menu; return nav(7) || (!S.open ? SPACE : s.col80 !== 1 ? S.pick < 1 ? DOWN : S.pick > 1 ? UP : RIGHT : SAVE); } },
-  { opt: 9, title: 'Plug in some music', text: `Open MIDI. ${K('CRSR →')} picks the port: choose USB-C to computer. ${K('CRSR ↓')} picks the cartridge your music program expects. ${K('RETURN')} takes both.`,
+  { opt: 10, title: 'Plug in some music', text: `Open MIDI. ${K('CRSR →')} picks the port: choose USB-C to computer. ${K('CRSR ↓')} picks the cartridge your music program expects. ${K('RETURN')} takes both.`,
     get after() { return menu.settings.midi === 9 ? 'SwiftLink is a modem port, not MIDI: the computer gets a second serial port, and swiftlink.py makes it a modem.' : 'A Mac or PC on that cable now sees a MIDI port called Chimera-64.'; },
     eg: 'SID drums, near the end of that list, plays the drums of tunes like Commando in GarageBand. It needs the 80 columns off.',
-    done: () => menu.settings.port === 2 && menu.settings.midi > 0 && !menu.S.open, key: () => nav(9) || (!menu.S.open ? SPACE : menu.S.port !== 2 ? RIGHT : SAVE) },
+    done: () => menu.settings.port === 2 && menu.settings.midi > 0 && !menu.S.open, key: () => nav(10) || (!menu.S.open ? SPACE : menu.S.port !== 2 ? RIGHT : SAVE) },
   { opt: 0, title: 'Swap the processor', text: `The page wraps round: ${K('CRSR ↓')} from MIDI goes to BOOT MODE. Press ${K('CRSR ←')} for Passive and watch SPEED. Then ${K('CRSR →')} brings Virtual 6510 back.`,
     after: 'Passive runs the C64\'s own 6510, so its speed is fixed at 1 MHz. Going back restored your 20 MHz.',
     eg: 'one step further, Virtual 65816, is the processor of the SuperCPU.',
@@ -1052,7 +1075,8 @@ const TIPS = [
   ['BASIC', 'The C64\'s BASIC, or another one from your ROMs.', 'a version you have patched yourself, without burning a chip.'],
   ['CARTRIDGE', 'Starts a cartridge from your ROMs. With None, a real cartridge still works.', 'press a letter to open the list there. An EasyFlash cartridge has 256 bytes of RAM where the REU would be: F1 gives it the REU instead.'],
   ['80 COLUMNS', 'A screen with twice the characters on each line, for BASIC.', 'open it to choose the text, background and border colours, or All colours for programs that print in several.'],
-  ['SID JINGLE', 'The tune at power on and this menu\'s sounds, all from the C64\'s SID chip.', 'turn it off here and the menu goes quiet at once.'],
+  ['SID JINGLE', 'The tune at power on and this menu\'s sounds, all from the C64\'s SID chip.', 'turn it down or off here, and the menu follows at once.'],
+  ['DRUM CHECK', 'A short drum fill over MIDI each time the C64 starts, so you hear that everything is connected. It needs SID drums chosen in MIDI.', 'select a drum kit track in GarageBand first. The volume here is only the fill\'s.'],
   ['MIDI', 'Makes the board a C64 MIDI cartridge, on DIN plugs or the USB-C port.', 'choose Sequential for most C64 music programs. SwiftLink, last in the list, is a modem port instead, through a PC on the USB-C. The RX/TX pins are for a WiFi module, not tried with one yet.'],
 ];
 let step = 0, stepFlags = {}, stepDone = false, touring = true, showing = false, showAt = 0, helpFor = '';
@@ -1100,7 +1124,7 @@ function help(force) {
     const [t, text, ex] = TIPS[S.cur];
     balloon(t, S.idle ? p('No key for five seconds, so the page scrolls by itself. Any key brings you back.')
       : S.open ? p(S.cur === 7 ? `${K('CRSR ↓')} moves, ${K('CRSR →')} changes, ${K('RETURN')} closes. ${K('D')} brings the first colours back.`
-        : S.cur === 9 ? `${K('CRSR →')} changes the port, ${K('CRSR ↓')} the cartridge. ${K('RETURN')} takes both, ${K('RUN/STOP')} changes nothing.`
+        : S.cur === 10 ? `${K('CRSR →')} changes the port, ${K('CRSR ↓')} the cartridge. ${K('RETURN')} takes both, ${K('RUN/STOP')} changes nothing.`
         : `${K('CRSR ↓')} moves, ${K('RETURN')} takes the choice, ${K('RUN/STOP')} changes nothing.${S.cur > 3 && S.cur < 7 ? ' A letter jumps to it.' : ''}`)
       : p(text) + eg(ex) + p(`${K('CRSR →')} changes it, ${K('SPACE')} opens it, ${K('RETURN')} saves and starts.`), [['Take the tour', 'tour']]);
   }
