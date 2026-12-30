@@ -154,7 +154,7 @@ const Menu = (() => {
 
   // ---- texts ----
   const GROUPS = ['PROCESSOR', 'MEMORY AND ROMS', 'SCREEN AND SOUND', 'KEYS'];
-  const KEYS = [['CRSR up/down', 'Choose a line'], ['CRSR left/right', 'Change it'], ['SPACE', 'Open or close it'],
+  const KEYS = [['CRSR up/down', 'Choose a line'], ['CRSR left/right', 'Change it'], ['SPACE', 'Show its choices'],
     ['A-Z 0-9', 'Jump to a ROM'], ['RETURN', 'Save and boot'], ['RUN/STOP', 'Boot without saving']];
   const COLOUR_NAMES = ['Black', 'White', 'Red', 'Cyan', 'Purple', 'Green', 'Blue', 'Yellow',
     'Orange', 'Brown', 'Light red', 'Dark grey', 'Grey', 'Light green', 'Light blue', 'Light grey'];
@@ -169,11 +169,14 @@ const Menu = (() => {
   // [the REU][another than the ROM library's][with the key]
   const CART_DF00 = [[['$DF00: 256B RAM', '$DF00: 256B RAM    F1 changes it'], ['$DF00: 256B RAM (library: REU)', '$DF00: 256B RAM (library: REU) F1']],
     [['$DF00: the REU', '$DF00: the REU     F1 changes it'], ['$DF00: the REU (library: RAM)', '$DF00: the REU (library: RAM)  F1']]];
-  const BOTTOM = { closed: ['CRSR move/change    SPACE open/close', 'RETURN save+boot  RUN/STOP boot only'],
-    list: ['CRSR move/page         A-Z 0-9 jump', 'RETURN choose          RUN/STOP back'],
-    choices: ['CRSR up/down move', 'RETURN choose          RUN/STOP back'],
-    midi: ['CRSR up/down cartridge    L/R port', 'RETURN choose          RUN/STOP back'],
-    c80: ['CRSR choose/change      D defaults', 'RETURN or RUN/STOP            back'] };
+  // |the keys| are white, what they do is cyan
+  const BACK = '|RETURN| choose          |RUN/STOP| back', GO = '|RETURN| save+boot  |RUN/STOP| boot only';
+  const BOTTOM = { closed: ['|SPACE| show choices   |CRSR| move/change', GO],
+    locked: ['|CRSR| move', GO],                                              // (nothing to open)
+    list: ['|CRSR| move/page         |A-Z 0-9| jump', BACK],
+    choices: ['|CRSR| up/down move', BACK],
+    midi: ['|CRSR| up/down cartridge    |L/R| port', BACK],
+    c80: ['|CRSR| choose/change      |D| defaults', '|RETURN| or |RUN/STOP|            back'] };
 
   // ---- sounds: waveform, decay, voice 1's pitch ($D401), a step a frame ----
   const SOUNDS = {
@@ -306,22 +309,23 @@ const Menu = (() => {
         add('HEADING', i, 2);
       } else if (i === I_COL80) {
         for (let n = 0; n < 2; n++) add('C80_CHOICE', i, n);
+        add('BLANK');
         add('HEADING', i, 3);
         for (let n = 0; n < 4; n++) add('C80_COLOUR', i, n);
-        add('BLANK');
       } else for (let n = 0; n < count(i); n++) {
         if (!allowed(i, n)) continue;
         add('CHOICE', i, n);
         if (noteText(i, n)) add('NOTE', i, n);
       }
+      add('BLANK');
     }
     function build() {
       const FIRST = [I_BOOT, I_REU, I_COL80];
       S.row = []; v.gapRow = -1; v.gap = 0;
-      add('TITLE', 0, 0); add('TITLE', 0, 1);
+      add('TITLE', 0, 0); add('TITLE', 0, 1); add('BLANK');
       for (let i = 0, g = 0; i < ITEM_COUNT; i++) {
-        if (g < 3 && FIRST[g] === i) add('GROUP', 0, g++);
-        add('OPTION', i); add('HELP', i);
+        if (g < 3 && FIRST[g] === i) { add('GROUP', 0, g++); add('BLANK'); }
+        add('OPTION', i); add('HELP', i); add('BLANK');
         if (S.open && i === S.cur) {
           S.childAt = S.row.length;
           addChildren(i);
@@ -332,8 +336,9 @@ const Menu = (() => {
           }
         }
       }
-      add('GROUP', 0, 3);
+      add('GROUP', 0, 3); add('BLANK');
       for (let i = 0; i < 6; i++) add('KEY', 0, i);
+      add('BLANK');
       add('END', 0, 0); add('END', 0, 1);
     }
     const isPick = r => r.kind === 'CHOICE' || r.kind === 'C80_CHOICE' ? S.pick === r.n : r.kind === 'C80_COLOUR' && S.pick === r.n + 2;
@@ -437,7 +442,11 @@ const Menu = (() => {
       }
       for (let i = 0; i < 2; i++) {
         const c = { ch: new Uint8Array(40).fill(32), col: new Uint8Array(40).fill(S.bottomColour) };
-        put(c, 2, S.bottom[i], S.bottomColour);
+        let colour = S.bottomColour, x = 2;
+        for (const t of S.bottom[i]) {
+          if (t === '|') colour = colour === WHITE ? S.bottomColour : WHITE;
+          else put(c, x++, t, colour);
+        }
         s2.set(c.ch, (blank + 1 + i) * 40); col.set(c.col, (blank + 1 + i) * 40);
       }
       // Sprites: 1, 2 rust; 3, 4, 5 the 80 columns' little screen; 6, 7 the rails across the gap
@@ -448,8 +457,8 @@ const Menu = (() => {
         if (onShow(line, 21) && y + 21 <= S.cut * 8) sprite(1 + (i & 1), GFX_RUST_AT[i][0], line, IMAGES[i]);
       }
       if (S.open && !S.moving && S.cur === I_COL80) {
-        const line = lineOf((S.childAt + 2) * 8) + 3;
-        if (onShow(line, 42) && S.cut >= S.childAt + 8) for (let i = 0; i < 3; i++) sprite(3 + i, 256, line, IMAGES[4 + i]);
+        const line = lineOf((S.childAt + 3) * 8) + 3;
+        if (onShow(line, 42) && S.cut >= S.childAt + 9) for (let i = 0; i < 3; i++) sprite(3 + i, 256, line, IMAGES[4 + i]);
       }
       const l = gapStart();
       if (l) for (let i = 0; i < 2; i++) sprite(6 + i, i ? 312 : 0, l, IMAGES[7 + i * 3 + (v.gap >> 1) - 1]);
@@ -510,13 +519,15 @@ const Menu = (() => {
     const lastPos = () => Math.max(0, S.row.length * 8 + v.gap - VIEW);
     const clampPos = p => p < 0 ? 0 : Math.min(p, lastPos());
     const seen = row => row * 8 >= v.pos && row * 8 + 8 <= v.pos + VIEW;
+    const GLIDE = 48;                                               // the most a long move or a long section's closing shows, in lines
     function wantedPos() {
       const row = findRow(S.moving !== 0 || S.closeAfter);
       let p = v.pos;
       if (S.moving > 0) return clampPos(Math.min(Math.max(p, (S.childAt + S.children + 1) * 8 - VIEW), (row - 1) * 8));
+      if (S.open && !S.closeAfter && !S.moving && S.cur === I_MIDI) return clampPos((S.childAt + S.children - 1) * 8 - VIEW);   // its notes, at the end
       if (S.open && !S.closeAfter && !S.moving && S.children <= SHOWN) return clampPos(Math.min(Math.max(p, (S.childAt + S.children) * 8 - VIEW), S.childAt * 8));
-      if (row <= 5) return 0;
-      return clampPos(Math.min(Math.max(p, (row + 4) * 8 - VIEW), (row - 2) * 8));
+      if (row <= 8) return 0;
+      return clampPos(Math.min(Math.max(p, (row + 4) * 8 - VIEW), (row - 3) * 8));
     }
     function scroll(now) {
       if (S.idle) {
@@ -528,14 +539,14 @@ const Menu = (() => {
       }
       const want = wantedPos();
       let d = want - v.pos;
-      if (d > VIEW) v.pos = want - VIEW;
-      if (d < -VIEW) v.pos = want + VIEW;
+      if (d > GLIDE) v.pos = want - GLIDE;
+      if (d < -GLIDE) v.pos = want + GLIDE;
       d = want - v.pos;
       const step = Math.min(4, (Math.abs(d) / 6 | 0) + 1, Math.abs(d));
       v.pos = clampPos(v.pos + (d < 0 ? -step : step));
     }
     function bottomLines() {
-      S.bottom = !S.open ? BOTTOM.closed : S.cur === I_MIDI ? BOTTOM.midi : S.cur === I_COL80 ? BOTTOM.c80 : isList(S.cur) ? BOTTOM.list : BOTTOM.choices;
+      S.bottom = !S.open ? canOpen(S.cur) ? BOTTOM.closed : BOTTOM.locked : S.cur === I_MIDI ? BOTTOM.midi : S.cur === I_COL80 ? BOTTOM.c80 : isList(S.cur) ? BOTTOM.list : BOTTOM.choices;
       S.bottomColour = CYAN;
     }
 
@@ -565,7 +576,7 @@ const Menu = (() => {
       if (S.closeAfter) {
         if (!seen(findRow(true))) return;
         S.closeAfter = false; S.moving = -1;
-        S.shown = Math.max(0, Math.min(S.children * 8, (SHOWN + 1 - (S.childAt - top())) * 8));
+        S.shown = Math.max(0, Math.min(S.children * 8, GLIDE, (SHOWN + 1 - (S.childAt - top())) * 8));
       }
       if (!S.moving) return;
       S.shown += S.moving * (S.children > 12 ? 4 : 2);
