@@ -199,7 +199,7 @@ m...wwww...m
 ....wmmm....
 ....mmmd....
 .....dd.....""",
-    'vdu': """
+    'vdc': """
 wwwwwwwwwwww
 wmmmmmmmmmmd
 wm........md

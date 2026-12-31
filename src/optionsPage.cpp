@@ -429,7 +429,7 @@ const int y = (i < 2 ? 0 : end) + GFX_RUST_AT[i][1], line = v.lineOf(y);
 // ---- the features, in the upper border (TALL) ----
 // What the options chosen come to when the C64 starts: grey = off. No icon says that something is plugged in.
 static void icons() {
-  enum { CPU510, CPU816, REU, MIDI, WIFI, VDU, DRUMS, SCREEN40, SCREEN80, ROM };          // (GFX_ICON)
+  enum { CPU510, CPU816, REU, MIDI, WIFI, VDC, DRUMS, SCREEN40, SCREEN80, ROM };          // (GFX_ICON)
   const auto set = [](int n, int image, int colour, const char* word) {
     S.icon[n].image = (uint8_t)image; S.icon[n].colour = (uint8_t)colour;
     snprintf(S.icon[n].word, sizeof S.icon[n].word, "%s", word);
@@ -453,7 +453,7 @@ static void icons() {
   const bool midi = port && !modem && (drums || settings.midi != MIDI_SID_DRUMS);
   set(2, MIDI, midi ? LIGHT_GREY : DARK_GREY, !midi ? "MIDI" : settings.midiPort == MIDI_PORT_USB ? "USB" : "DIN");
   set(3, WIFI, modem && settings.midiPort == MIDI_PORT_SERIAL ? CYAN : DARK_GREY, "WIFI");
-  set(4, VDU, DARK_GREY, "VDU");               // (the board's end of the link to it isn't there yet)
+  set(4, VDC, DARK_GREY, "VDC");               // (the board's end of the link to it isn't there yet)
   set(5, DRUMS, drums ? RED : DARK_GREY, "");                    // (always channel 10: no word)
   const bool col80 = cpu && settings.col80;
   set(6, col80 ? SCREEN80 : SCREEN40, on ? LIGHT_BLUE : DARK_GREY, col80 ? "80" : "40");

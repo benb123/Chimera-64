@@ -308,17 +308,17 @@ static void run(const char* name, bool pal, int romCount, std::vector<Step> s, b
 // Which icons are lit, and their words: here in capitals when lit, small when dark.
 static void iconRules() {
   static const struct { int boot, speed, reu, cart, kernal, basic, midi, port, col80; const char* want; } T[] = {
-    { 0, 4, 2, 0, 3, 0, MIDI_SID_DRUMS, 2, 1, "1m off midi wifi vdu drum 40 c64" },       // vanilla: nothing
-    { 1, 4, 2, 0, 3, 1, MIDI_SID_DRUMS, 2, 1, "1M 512K midi wifi vdu drum 40 KB" },       // passive: no speed, no MIDI, 40 columns
-    { 2, 0, 1, 0, 0, 0, MIDI_OFF, 2, 0, "1M 256K midi wifi vdu drum 40 c64" },
-    { 2, 10, 3, 1, 1, 1, 1, 2, 1, "MAX 8MB USB wifi vdu drum 80 KBC" },
-    { 3, 4, 0, 0, 0, 0, 1, 1, 0, "20M off DIN wifi vdu drum 40 c64" },
-    { 3, 4, 2, 0, 0, 0, 1, 0, 0, "20M 512K midi wifi vdu drum 40 c64" },                  // no port
-    { 2, 9, 2, 0, 0, 0, MIDI_SID_DRUMS, 2, 0, "64M 512K USB wifi vdu DRUM 40 c64" },
-    { 2, 9, 2, 0, 0, 0, MIDI_SID_DRUMS, 2, 1, "64M 512K midi wifi vdu drum 80 c64" },     // no drums with 80 columns
-    { 2, 0, 2, 0, 0, 0, MIDI_SWIFTLINK, 1, 0, "1M 512K midi WIFI vdu drum 40 c64" },
-    { 2, 0, 2, 0, 0, 0, MIDI_SWIFTLINK, 2, 0, "1M 512K midi wifi vdu drum 40 c64" },      // SwiftLink to the computer: no module
-    { 2, 0, 2, 5, 0, 0, MIDI_SID_DRUMS, 2, 0, "1M off midi wifi vdu drum 40 C" },         // EasyFlash has the I/O pages
+    { 0, 4, 2, 0, 3, 0, MIDI_SID_DRUMS, 2, 1, "1m off midi wifi vdc drum 40 c64" },       // vanilla: nothing
+    { 1, 4, 2, 0, 3, 1, MIDI_SID_DRUMS, 2, 1, "1M 512K midi wifi vdc drum 40 KB" },       // passive: no speed, no MIDI, 40 columns
+    { 2, 0, 1, 0, 0, 0, MIDI_OFF, 2, 0, "1M 256K midi wifi vdc drum 40 c64" },
+    { 2, 10, 3, 1, 1, 1, 1, 2, 1, "MAX 8MB USB wifi vdc drum 80 KBC" },
+    { 3, 4, 0, 0, 0, 0, 1, 1, 0, "20M off DIN wifi vdc drum 40 c64" },
+    { 3, 4, 2, 0, 0, 0, 1, 0, 0, "20M 512K midi wifi vdc drum 40 c64" },                  // no port
+    { 2, 9, 2, 0, 0, 0, MIDI_SID_DRUMS, 2, 0, "64M 512K USB wifi vdc DRUM 40 c64" },
+    { 2, 9, 2, 0, 0, 0, MIDI_SID_DRUMS, 2, 1, "64M 512K midi wifi vdc drum 80 c64" },     // no drums with 80 columns
+    { 2, 0, 2, 0, 0, 0, MIDI_SWIFTLINK, 1, 0, "1M 512K midi WIFI vdc drum 40 c64" },
+    { 2, 0, 2, 0, 0, 0, MIDI_SWIFTLINK, 2, 0, "1M 512K midi wifi vdc drum 40 c64" },      // SwiftLink to the computer: no module
+    { 2, 0, 2, 5, 0, 0, MIDI_SID_DRUMS, 2, 0, "1M off midi wifi vdc drum 40 C" },         // EasyFlash has the I/O pages
   };
   for (const auto& t : T) {
     sel_[ITEM_BOOT] = t.boot; sel_[ITEM_SPEED] = t.speed; sel_[ITEM_REU] = t.reu; sel_[ITEM_CART] = t.cart; sel_[ITEM_KERNAL] = t.kernal; sel_[ITEM_BASIC] = t.basic;

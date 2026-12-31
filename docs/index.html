@@ -465,7 +465,7 @@ const Menu = (() => {
 
     // The icons in the upper border: what is on, in its metal; off: dark grey
     function icons() {
-      const [CPU510, CPU816, REU, MIDI_PLUG, WIFI, VDU, DRUMS, SCREEN40, SCREEN80, ROM] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];      // (GFX_ICON)
+      const [CPU510, CPU816, REU, MIDI_PLUG, WIFI, VDC, DRUMS, SCREEN40, SCREEN80, ROM] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];      // (GFX_ICON)
       const boot = sel[I_BOOT], on = boot > 0, cpu = boot > 1, speed = parseInt(value(I_SPEED)), size = value(I_REU);
       const reu = on && size !== 'Off', port = cpu && cartOK(sel[I_CART]) && s.midi && s.port;
       const drums = port && s.midi === SID_DRUMS && !s.col80, modem = port && s.midi === SWIFTLINK;
@@ -475,7 +475,7 @@ const Menu = (() => {
         [REU, reu ? GREEN : DARK_GREY, reu ? size.split(' ')[0].slice(0, 4) : 'OFF'],
         [MIDI_PLUG, midi ? LIGHT_GREY : DARK_GREY, !midi ? 'MIDI' : s.port === 2 ? 'USB' : 'DIN'],
         [WIFI, modem && s.port === 1 ? CYAN : DARK_GREY, 'WIFI'],
-        [VDU, DARK_GREY, 'VDU'],
+        [VDC, DARK_GREY, 'VDC'],
         [DRUMS, drums ? RED : DARK_GREY, ''],
         [col80 ? SCREEN80 : SCREEN40, on ? LIGHT_BLUE : DARK_GREY, col80 ? '80' : '40'],
         [ROM, own ? GREY : DARK_GREY, own || 'C64']];
