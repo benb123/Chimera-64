@@ -1,0 +1,173 @@
+{
+ "drums": [
+  {
+   "signature": "80/00E8",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 60,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/00A8",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 50,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0068",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 40,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0038",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 10,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "40/00AA",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 78,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/AC0C",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 11,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "00/00A9",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 122,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "00/0089",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 9,
+   "wrong": 0,
+   "review": true
+  }
+ ],
+ "volume": [],
+ "samples": [
+  {
+   "window": "865434A35563",
+   "note": 42,
+   "drum": "closed hi-hat"
+  },
+  {
+   "window": "8A683A757536",
+   "note": 36,
+   "drum": "kick"
+  },
+  {
+   "window": "A875486ECEDA",
+   "note": 38,
+   "drum": "snare"
+  },
+  {
+   "window": "89A974444578",
+   "note": 45,
+   "drum": "tom"
+  },
+  {
+   "window": "88BB44577768",
+   "note": 38,
+   "drum": "snare 2"
+  },
+  {
+   "window": "887778888B84",
+   "note": 36,
+   "drum": "kick 2"
+  },
+  {
+   "window": "88BBBAB9BBB9",
+   "note": 38,
+   "drum": "snare 3"
+  }
+ ],
+ "noisy_attack": [],
+ "fingerprint": [
+  "00CD233C", "00D1B20B", "013B861A", "0144363A", "0151503D", "0174873C", "017B5369", "017D403F", "0208F7AB", "0244D080",
+  "024D3482", "026A66F1", "027F22D5", "02C32B53", "02E74A44", "0303F131", "030FA982", "030FB7CE", "0329896C", "033EEE00",
+  "03A7DCF9", "03DE4E02", "03E0F9B0", "03E9B1FB", "04135505", "04599E71", "04672E73", "04BECB83", "04C769C7", "04CE2DE7",
+  "04D1489D", "04DD7041", "0598A985", "05D68ED1", "0640398A", "06468305", "06964CC2", "06A958A3", "06B6BBCA", "06E5E1E6",
+  "06EFC70E", "076D88E9", "0783BB3B", "07BE3E77", "07EB3054", "08526A46", "08D35CF0", "0928B4D5", "0935B076", "096B912E",
+  "098DD789", "09BD9D76", "0A047E10", "0A5F2E36", "0A80A9EF", "0A8B139E", "0A969EE7", "0AD25DA6", "0AFCF84B", "0B15D2C6",
+  "0B888C82", "0BB890AE", "0BE43B0D", "0C2E1113", "0C3F64A8", "0C40577F", "0C7A1082", "0CA57060", "0CDA1BA7", "0D13ECC9",
+  "0D1FB0D5", "0D33C92B", "0D6336C3", "0D79C88E", "0D95E03C", "0DAD3FE3", "0DAE6C08", "0DDEE254", "0E3DA32E", "0E3E1900",
+  "0E46BD29", "0E8D655A", "0F0E282F", "0F3D9C82", "0F6C1985", "0FA134C8", "0FCF4C5A", "0FE9CD90", "103CACD2", "10726D13",
+  "10A3030F", "10AEF432", "10D5D302", "10E756E4", "10F4179E", "11215B33", "113418BF", "11B24DAE", "11E165CD", "11F0EBA2",
+  "11F6365E", "1243A643", "1253D116", "126A3A07", "12A3ABDD", "12DEEFAC", "136AD265", "13775955", "13953974", "1397E358",
+  "139BC1C8", "13B1804E", "13F2E9CD", "1416D3F8", "1432769B", "14837AD8", "1506B5C5", "150BD34C", "150BFA11", "15944EA6",
+  "15BC140B", "1632AB9D", "167B9587", "167E52D5", "16808487", "16B0439B", "16D0806A", "17440FDE", "176459AB", "177F051C",
+  "178480DD", "17B93897", "17C59BAD", "1823310B", "183F0F7A", "188D52E4", "18BB94A2", "18CD0C2F", "18E7DC14", "190027AA",
+  "1902B563", "19087851", "1913CB31", "193245FF", "1958397A", "195CA608", "19756958", "19793C94", "19A84C1F", "19AC11C7",
+  "19AF3762", "19B30683", "19D4F680", "1A02B684", "1A20A094", "1A4EC739", "1A5430C0", "1A7AF1E6", "1A81D8FF", "1AD7CE42",
+  "1AE650FD", "1BF47CB1", "1C0367C8", "1C1AF5A7", "1C1BFFF8", "1C2CEE49", "1C3CDF74", "1C88F6E4", "1CB5CC29", "1CE3E26D",
+  "1D4B205C", "1D5F9504", "1DE2C7E8", "1DE6062D", "1E0339DB", "1E688D3A", "1EB91AB1", "1EE537D9", "1F096ABF", "1F6E6EF3",
+  "1F8BC42A", "1FB19676", "2032AC82", "2061E97E", "206FDF5A", "20B60D35", "20CDC41F", "20F964C9", "215FA6F3", "21705120",
+  "21759978", "219DDC7C", "21D176B7", "22195262", "22327E59", "223413EC", "225B1F88", "2263558E", "227AC5C3", "229A9576",
+  "229F09C2", "22E84E07", "23031CE9", "230841D0", "2308BD2D", "232B86D0", "2355D2B7", "2377D891", "239EECD0", "23AA205A",
+  "23C57748", "2410658D", "24BC5FCF", "24DD7AEA", "24FDABD1", "25023ACD", "25399565", "257202B1", "2597AF3B", "25CC8138",
+  "25CE8806", "260B0BFE", "2631BFBD", "266609FD", "26866122", "26A83281", "26AF6719", "26DBF7AF", "26ECEB6D", "273B3119",
+  "273DB723", "2743CEA5", "275BA30C", "277071E2", "2791D56D", "27C78C8F", "2813375B", "282A7485", "28CD4010", "290D5FA2",
+  "29132384", "29556958", "29F76D0E", "2A0B674D", "2A33E211", "2A6164D9", "2A6C9381", "2ABE4BFC", "2B3E9AAB", "2B9AB09E",
+  "2C11925B", "2C69175B", "2CAB82C4", "2D06BE4A", "2D0AB1C1", "2D1E1839", "2D2D1A4E", "2D4BB696", "2D78277C", "2D7BF7A0",
+  "2DEAFFA9", "2DFA5BEC", "2E06303B", "2E07A721", "2E2F9800", "2E331AE1", "2E417CF8", "2E8B2AD8", "2E8D520E", "2ED35377",
+  "2F3D2398", "2F64549C", "2F659122", "2F6B094F", "2FA221BA", "2FB7EAE9", "2FC5A73B", "303E7ABF", "304B15E0", "306106F9",
+  "309F1729", "30C8C139", "3119E035", "312CFABC", "318C025A", "318DB3FA", "31A11BF1", "31E3F5E6", "3239B82D", "32717C7E",
+  "32791820", "328CD4BA", "329579AA", "32964531", "32A16C97", "32C823CC", "3303DFAF", "330B2F6F", "334DA36C", "33540A55",
+  "337145D0", "33B1E9F8", "33C3C5E4", "33D9CA3A", "33DCB721", "340E195C", "3485060D", "34896137", "34A9F9E0", "34DCC1F7",
+  "35893420", "35B85457", "35BF0995", "35CA3619", "35E20CB3", "3642E462", "36563A79", "365AB553", "36662D8C", "369CC3EE"
+ ]
+}

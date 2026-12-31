@@ -1,0 +1,120 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; GeekyOneProductions Jan 2023
+;
+
+.program pio_tester
+
+.define _GAME           23 ; Normally HIGH unless accessing IO space (Ultimax mode)
+
+; These are written via SET opcode.
+.define IOD_DIR         21 ; Output HIGH to READ the DATA bus or LOW to WRITE.
+.define RD              20 ; HIGH when READING from the Bus
+
+;  Relevant modes from GPIO 21..20
+.define SEL_DATA_RD    0b11 ; The default state is to be READ. The VIC-II only reads.
+.define SEL_DATA_WR    0b00
+
+; Side Set bit.
+.define _BUS_EN         19 ; Output LOW to allow Address
+
+; Opcodes JMP and WAIT use BA.
+.define BA       		18 ; This is pulled LOW by the VIC-II max 3 cycles prior to AEC going low. Our notice period.
+.define PHI2     		17
+
+.side_set 1 ; used for _BUS_EN
+
+.wrap_target
+keep_sync:
+	wait 1 gpio PHI2			side 1
+
+	pull NOBLOCK				side 1
+	mov  X, OSR 				side 1
+	jmp !X, keep_sync 			side 1
+
+	out pins, 25        		side 0
+	wait 0 gpio PHI2			side 0
+
+PUBLIC restart_with_x_0:
+	set pins, SEL_DATA_RD 		side 1     ; sideset gpio_put(_BUS_EN, true)
+	mov  X, NULL 				side 1
+	
+	mov OSR, ~NULL    			side 1     ; OSR is all 1s now.
+	out pins, 1					side 1     ; _GAME bit out as HIGH/default.
+	;out pindirs, 9 				side 1     ; Set dir back to output on (_GAME and Data bus 0..7)
+.wrap
+
+% c-sdk {
+
+static void initOutput(PIO pio, uint pin) {
+	pio_gpio_init(pio, pin);
+	gpio_set_slew_rate(pin, GPIO_SLEW_RATE_SLOW);
+	gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_2MA); // 2, 4, 8 or 12mA
+}
+
+static inline void pio_tester_program_init(PIO pio, uint sm, uint offset) {
+	pio_sm_config c = pio_tester_program_get_default_config(offset);
+
+	pio_gpio_init(pio, PHI2);
+	pio_gpio_init(pio, BA);
+
+	// Allow PIO to control GPIO pin (as output)
+	initOutput(pio, _BUS_EN);
+	initOutput(pio, RD);
+	initOutput(pio, IOD_DIR);
+	initOutput(pio, _GAME);
+	
+	for (uint8_t i = ADDR_LSB; i < ADDR_LSB + 16; i++) {
+		initOutput(pio, i);
+	}
+	for (uint8_t i = DATA_LSB; i < DATA_LSB + 8; i++) {
+		initOutput(pio, i);
+	}
+	
+	const uint64_t OUTPIN_MASK =
+		(1ULL << _BUS_EN) |
+		(1ULL << RD) |
+		(1ULL << IOD_DIR) |
+		(0xFFFFULL << ADDR_LSB) |
+		(0xFFULL << DATA_LSB) |
+		(1ULL << _GAME);
+
+	// IMPORTANT: need to specify our PIO and Function to DRIVE the output pins (not inputs as all PIOs receive those).
+	// CHANGE this if not using PIO0!
+	gpio_set_function_masked64(OUTPIN_MASK, GPIO_FUNC_PIO0);
+
+	pio_sm_set_pindirs_with_mask64(pio, sm, OUTPIN_MASK, OUTPIN_MASK);
+	//pio_sm_set_consecutive_pindirs(pio, sm, _GAME, 1 + 8 + 16, true); // Matches OUT pin, 25
+
+	pio_sm_set_pindirs_with_mask64(pio, sm,
+		0, 
+		(1ULL << (PHI2)) | (1ULL << (BA))
+	);
+
+	sm_config_set_in_pins(&c,  DATA_LSB);   	   // Data IN instructions on GPIO 24..31 (ignore _GAME line)
+	
+	sm_config_set_out_pins(&c, _GAME, 1 + 8 + 16); // _GAME + Data OUT + Address on GPIO 23..47
+	
+	sm_config_set_set_pins(&c, RD, 2);             // The mode of operation as 2 bits (see SEL_DATA_RD/WR modes)
+	sm_config_set_sideset_pins(&c, _BUS_EN);       // Only 1 bit needed for SideSet
+	sm_config_set_jmp_pin(&c, BA);			       // Conditional behaviour on the BA mode...
+
+   	sm_config_set_in_shift(&c, false, true, 8);   // Shift to LEFT, autopush ENABLED on 8 bits to push for read result.
+   	sm_config_set_out_shift(&c, true, false, 32); // Shift to RIGHT, autopull DISABLED
+
+	sm_config_set_clkdiv(&c, clkdiv);
+
+	// Apply config (ideally cached). pio_sm_init() takes 234 ticks or 0.5uS
+	pio_sm_init(pio, sm, offset + pio_tester_offset_restart_with_x_0, &c);
+
+	pio_sm_set_enabled(pio, sm, true);
+
+	uint32_t pinctrl = pio->sm[sm].pinctrl;
+
+	// Wait on BA after 1 cycle. For the REU, there is always a 2 READs before initiating the operation (too slow right now)
+	pio_sm_exec(pio, sm, pio_encode_set(pio_y, 0)); 
+
+	// Clear X
+	pio_sm_exec(pio, sm, pio_encode_set(pio_x, 0)); 
+}
+%}

@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* Chimera-64: the SDK's file (pico-sdk pico_standard_link/script_include), plus cold code that runs from flash
+   (XIP): it doesn't take SRAM, and adding to it moves none of the code the 1MHz cores are sensitive to
+   (section_copy_to_ram_text.incl). Only for code that never runs while the flash is written (settingsSave())
+   and isn't time critical. Its files are built with -mlong-calls (CMakeLists.txt): calls between flash and SRAM
+   are out of BL's range, and veneers would go into the SRAM code. Their callers in SRAM declare them long_call. */
+SECTIONS
+{
+    .rodata : {
+        /* segments not marked as .flashdata are instead pulled into .data (in RAM) to avoid accidental flash accesses */
+        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.flashdata*)))
+        . = ALIGN(4);
+        /* The options menu's code (its strings and tables stay in .data, where they were). */
+        *pico6510.dir/optionsMenu.cpp.o(.text*)
+        /* The Ultimax feed's set up (vicFeed.cpp): its code and constants (the PIO programs). Variables: .late_bss.
+           First its flash code that runs every line (core 0: the line jobs, the copper's groups; core 1: the copper's
+           cycle), in this order at a 16KB boundary (the XIP cache's size): where it was in the cache depended on
+           everything linked before it, and the 6510's 80 column timing on that (copper80: 100-450 lines lost in 10s
+           with the code 0x4d0-0x560 lower; none where it was). The order is the link order these had when copper80
+           was good; a NOP pad or a dispatch didn't help, only putting them back where the cache had them. A function
+           added to this list, or renamed (the mangled names), needs copper80 and w80 checked on the 6510 at 1MHz. */
+        . = ALIGN(16384);
+        *pico6510.dir/vicFeed.cpp.o(.text._Z14copperBoundaryv)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL11w80Boundaryv)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL11copperWriteth)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL12writeAtCyclejth)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL7edYieldv)
+        *pico6510.dir/vicFeed.cpp.o(.text._Z8w80Yieldv)
+        *pico6510.dir/vicFeed.cpp.o(.text._Z11copperCyclev)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL7clCyclem)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL8clPassedjm.part.0)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL8clSkip80RK4ClEv.isra.0)
+        *pico6510.dir/vicFeed.cpp.o(.text._ZL11w80ReadLinev)
+        *pico6510.dir/vicFeed.cpp.o(.text* .rodata*)
+        /* Passive mode's ROM replacement set up and console (passiveRomBoot.cpp) */
+        *pico6510.dir/passiveRomBoot.cpp.o(.text* .rodata*)
+        /* EasyFlash carts (cart/easyflash.cpp): cart.cpp, in the frozen SRAM layout, hands them on */
+        *pico6510.dir/cart/easyflash.cpp.o(.text* .rodata*)
+        /* The SID Analyser's capture (sidCapture.cpp): its console command */
+        *pico6510.dir/sidCapture.cpp.o(.text* .rodata*)
+        /* The MIDI interfaces (midi/): what runs with the C64's program is copied to the cart's SRAM (midiBoot()) */
+        . = ALIGN(8);
+        __midi_hot_start__ = .;
+        *pico6510.dir/midi/midi.cpp.o(.midihot*)
+        . = ALIGN(8);
+        __midi_hot_end__ = .;
+        ASSERT(__midi_hot_end__ - __midi_hot_start__ <= 0x3620, "midi.cpp's .midihot is bigger than SID_DRUMS_OFFSET");
+        __sl_hot_start__ = .;
+        *pico6510.dir/midi/midi.cpp.o(.slhot*)
+        . = ALIGN(8);
+        __sl_hot_end__ = .;
+        ASSERT(__sl_hot_end__ - __sl_hot_start__ <= 0x3620, "midi.cpp's .slhot is bigger than SID_DRUMS_OFFSET");
+        *pico6510.dir/midi/midi.cpp.o(.text* .rodata*)
+        *pico6510.dir/midi/midiUsb.cpp.o(.text* .rodata*)
+        *pico6510.dir/midi/midiMenu.cpp.o(.text* .rodata*)
+        /* The C64 diagnostic (diag.cpp) */
+        *pico6510.dir/diag.cpp.o(.text* .rodata*)
+        *pico6510.dir/diag6510.cpp.o(.text* .rodata*)
+        /* The options menu's page (optionsPage.cpp): code, constants, graphics. After the rest: it moves none of it */
+        *pico6510.dir/optionsPage.cpp.o(.text* .rodata*)
+        *pico6510.dir/vicFeed.cpp.o(.vicfeed_late*)   /* (after its hot code, which mustn't move) */
+        *pico6510.dir/chimeraVt.cpp.o(.rodata*)
+        /* SDK code only vicFeed.cpp uses (linking it into SRAM would move the code after it) */
+        *pio.c.o(.text.pio_can_add_program .text.pio_remove_program)
+        *stdio.c.o(.text.stdout_serialize_begin .text.stdout_serialize_end)   /* w80UartOut() */
+        /* ...and only passiveRomBoot.cpp */
+        *pio.c.o(.text.pio_add_program_at_offset .text.pio_can_add_program_at_offset .text.pio_sm_claim .text.pio_sm_is_claimed .rodata.pio_sm_claim.str1.4)
+        *claim.c.o(.text.hw_is_claimed)
+        . = ALIGN(4);
+    } > TEXT_STORE
+}

@@ -1,0 +1,21 @@
+# Builds
+src/build/
+*.o
+*.prg
+__pycache__/
+tools/sidmaps/sid_drums.uf2
+src/tests/C64/screen_ram_test.h
+src/tests/C64/badlines.h
+debug_pio/*.hex
+debug_pio/*.out
+debug_pio/*.csv
+debug_pio/*.log
+# Your own ROMs: never part of this repository
+romsets/
+roms/
+# KiCad
+*-backups/
+*.lck
+*.kicad_prl
+_autosave-*
+.DS_Store

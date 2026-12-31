@@ -1,0 +1,83 @@
+{
+ "drums": [
+  {
+   "signature": "40/0CCD",
+   "check": null,
+   "values": null,
+   "drum": "kick",
+   "note": 36,
+   "by_pitch": null,
+   "layered": true,
+   "notes": 527,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "40/070A",
+   "check": null,
+   "values": null,
+   "drum": "toms",
+   "note": 50,
+   "by_pitch": {
+    "9": 47,
+    "10": 47,
+    "11": 47,
+    "12": 47
+   },
+   "layered": true,
+   "notes": 501,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0B0C",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 304,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "40/0A0A",
+   "check": null,
+   "values": null,
+   "drum": "toms",
+   "note": 48,
+   "by_pitch": {
+    "13": 45
+   },
+   "layered": false,
+   "notes": 181,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/090A",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 176,
+   "wrong": 0,
+   "review": true
+  }
+ ],
+ "volume": [],
+ "noisy_attack": [],
+ "fingerprint": [
+  "0280C129", "04DB0505", "07CD281E", "07DBC7BC", "0BCB88A9", "0D8651C4", "0DEB4B6D", "0EACA379", "0FC1A16C", "10719A37",
+  "19DC0B86", "22D46938", "2650DD29", "27D07F2B", "29EE5710", "2A2B3581", "2BDAB580", "2C5DB67A", "2C74FB08", "2E3CD155",
+  "3155D129", "32C2F8C0", "3680D818", "37E7971A", "38F1A6AA", "3BF40943", "3CA1005C", "408F3495", "4279B757", "434C4C27",
+  "4F6F9663", "50EE459D", "52DC0E53", "54A5012B", "57CB86EE", "5857D882", "5B1E93A5", "5F81A05A", "62B2292B", "62D70C43",
+  "64C4EF00", "6B0F3C26", "6C9F725A", "80D562CA", "842C2F71", "8684A654", "871D62BC", "8FCC9A0F", "94FB16E5", "94FF6C84",
+  "9F880631", "A6934C8F", "A7CB86A3", "ABA28E31", "AFD54A8D", "B37348BF", "B7314F76", "B8F9699C", "B9C5DFE0", "BA193794",
+  "BB2E102E", "BC35388F", "C5F85742", "C9E582B8", "CA2D6FD6", "CEAA4B4D", "DA08D64F", "DE532FF7", "E15D07C7", "E6F17BA8",
+  "E7E48289", "E9B0CDE9", "EEDA4DBE", "EF6881BB", "F02CF82B", "F31D9103", "F47F90DA", "FC48AC14"
+ ]
+}

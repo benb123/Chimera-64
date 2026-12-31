@@ -1,0 +1,257 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; GeekyOneProductions Jul 2026
+;
+
+.define IRQ_VIC_3CYCLE  3 ; Becomes 1 when in a 3 cycle remaining to VIC-II takeover window.
+.define IRQ_RW_BEGIN    2 ; Becomes 1 when READ/WRITE is about to start for CPU cycle.
+;.define IRQ_PHI2        1 ; Basically the same as PHI2 without requiring the use of the GPIO.
+
+.define _GAME           23 ; Normally HIGH unless accessing IO space (Ultimax mode)
+
+; These are written via SET opcode.
+.define IOD_DIR         20 ; Output HIGH to READ the DATA bus or LOW to WRITE.
+.define RD              19 ; HIGH when READING from the Bus
+
+.define SEL_DATA_RD    0b11 ; The default state is to be READ. The VIC-II only reads.
+.define SEL_DATA_WR    0b00 ; Actually enable WRITE.
+
+; Side Set bit.
+.define _BUS_EN         18 ; Output LOW to allow Address
+
+; Opcodes JMP and WAIT use BA.
+.define BA       		17 ; This is pulled LOW by the VIC-II max 3 cycles prior to AEC going low. Our notice period.
+.define PHI2     		16
+
+.program rd_wr_byte_async
+
+.side_set 1 ; used for _BUS_EN
+
+.wrap_target
+	pull block 					side 1
+	; SAMPLE op (all 1s; a real READ/WRITE never sets bits 26..31): sample _IRQ/_NMI now, no bus cycle.
+	; It is queued behind any pending WRITE, so it samples just after that WRITE's PHI2 HIGH->LOW edge.
+	mov X, ~OSR					side 1
+	jmp !X sample				side 1
+	out X, 1    				side 1 ; X will be 1 for WRITE, 0 for READ.
+	; OSR bits 0..24 now hold _GAME, Data (dummy for a READ) and Address. They stay in the OSR (MOV, not OUT)
+	; so a READ held by RDY can put them back on the pins.
+
+	; We need to be prior to PHI2 going HIGH i.e. in the VIC-II cycle.
+PUBLIC wait_rw_begin:
+	wait 1 irq IRQ_RW_BEGIN		side 1
+	; _GAME is wired straight to the cart port (no transceiver isolating it with _BUS_EN), so it may only be LOW
+	; (Ultimax, for I/O) during our own PHI2 HIGH: in the VIC-II's half cycles the real VIC would see Ultimax mode
+	; too and fetch RAM instead of the character ROM. So set it here, not when the op is pulled.
+	mov pins, OSR				side 1     ; _GAME, Data and Address.
+
+	jmp !X read_mode 			side 1
+
+write_mode:
+	; Data needs to be as latched into the DRAM as early as possible prior to _CAS or _WR going LOW.
+	mov pindirs, ~NULL 			side 0  	; Set dir back to output for all: including ADDRESS + DATA bus.
+	set pins, SEL_DATA_WR 		side 0
+
+;#ifdef ACK_WRITE
+;	jmp op_done_ack_write 		side 0
+;#else
+;	wait 0 irq IRQ_PHI2		    side 0
+	wait 0 gpio PHI2 			side 0    	; End of PHI2 HIGH.
+	jmp op_done 		 		side 0		; NEED to keep the address lines active for another cycle here.
+;#endif
+
+read_mode:
+do_read:
+	; Already in Read mode. Address output enabled from here (side 0). Access time commences.
+	;
+	; RDY: the 6510 repeats a READ cycle when BA (RDY) is LOW part way through PHI2 HIGH, and the read
+	; still happens on the bus (with its side effects). BA normally changes ~100ns into PHI1, but:
+	;  - on the first line of sprite 0 DMA, BA only goes LOW during PHI2 HIGH of cycle 55, and the 6510
+	;    still stalls that cycle (VICE irqdma test: every sprite 0 case was 1 cycle short checking BA
+	;    only at IRQ_RW_BEGIN),
+	;  - for the other sprites BA goes LOW near the PHI2 HIGH->LOW edge, and the 6510 does NOT stall
+	;    (sampling BA at that edge made those cases 1-3 cycles long).
+	; So sample BA ~190ns into PHI2 HIGH (the wait's delay below, x12.5ns) and, if LOW, abandon this READ and
+	; repeat it on the next IRQ_RW_BEGIN. This also covers BA already LOW at IRQ_RW_BEGIN. (jmp pin = BA.)
+	wait 1 gpio PHI2 			side 0 [14] ; PHI2 HIGH + ~15 PIO cycles (~190ns at 12.5ns: [15] was tuned at 12ns).
+	jmp pin read_ok				side 0
+	mov pins, ~NULL				side 1      ; RDY: _GAME HIGH while the VIC-II has the bus...
+	jmp wait_rw_begin			side 1      ; ...and repeat this READ next cycle.
+
+read_ok:
+;op_done_ack_write: ; ACK WRITE with a dummy value
+
+	;wait 0 irq IRQ_PHI2		    side 0
+	wait 0 gpio PHI2 			side 0     ; End of PHI2 HIGH.
+
+	; Input 11 bits from _IRQ (GPIO 21) up: D7..D0 _GAME _NMI _IRQ. The transceiver IC will still have the
+	; correct data even though we are now in PHI2 LOW. _IRQ/_NMI here are what the 6510 latched during this
+	; PHI2 HIGH (the VIC-II/CIAs only change them >150ns after PHI2 HIGH->LOW). Autopush at 11 bits.
+sample:
+	in pins, 11 				side 1     ; Also the SAMPLE op (data bits are then junk). Then it's already passive.
+
+op_done:
+
+; Leave passive. 
+
+PUBLIC set_y_start:
+	set pins, SEL_DATA_RD 		side 1     ; sideset gpio_put(_BUS_EN, true)
+	mov pins, ~NULL				side 1     ; _GAME HIGH (no Ultimax) for the VIC-II's half cycle.
+	mov pindirs, Y        		side 1 	   ; D0..D7 INPUT For Read (PIO version > 0)
+.wrap
+
+
+% c-sdk {
+
+#include "util/logging.h"
+
+// Shared across all PIO programs!
+void initInput(PIO pio, uint pin) {
+	pio_gpio_init(pio, pin);
+	gpio_set_input_hysteresis_enabled(pin, true);
+}
+
+// Shared across all PIO programs!
+void initInputOutput(PIO pio, uint pin) {
+	pio_gpio_init(pio, pin);
+	gpio_set_input_hysteresis_enabled(pin, true);
+	gpio_set_slew_rate(pin, GPIO_SLEW_RATE_SLOW);
+	gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_2MA); // 2, 4, 8 or 12mA
+}
+
+// Shared across all PIO programs!
+void initOutput(PIO pio, uint pin) {
+	pio_gpio_init(pio, pin);
+
+	// Try and minimise ringing.
+	gpio_set_slew_rate(pin, GPIO_SLEW_RATE_SLOW);
+	gpio_set_drive_strength(pin, GPIO_DRIVE_STRENGTH_2MA); // 2, 4, 8 or 12mA
+}
+
+#include "hardware/structs/io_bank0.h"
+#include "hardware/regs/io_bank0.h"
+
+// A write, not a read-modify-write: no GPIO uses CTRL's overrides, FUNCSEL is all it holds. Passive mode's REU
+// DMA (ownBuses()) waits for this switch: with the reads its first op came 2 cycles after _DMA, now 1 (the 28
+// writes still take ~0.5us, measured: tests/C64/timing/reulat.s).
+static inline void setGpioFunctionFast(uint pin, uint function) {
+    io_bank0_hw->io[pin].ctrl = function << IO_BANK0_GPIO0_CTRL_FUNCSEL_LSB;
+}
+
+// An optimised approach to MUXing the PIOs.
+__attribute__((noinline)) void muxGPIOsForPIO(PIO pio) {
+
+    const uint fn = (pio == pio0) ? GPIO_FUNC_PIO0 : GPIO_FUNC_PIO2;
+	
+	setGpioFunctionFast(_BUS_EN, fn);
+	setGpioFunctionFast(RD, fn);
+	setGpioFunctionFast(IOD_DIR, fn);
+	setGpioFunctionFast(_GAME, fn);
+
+	for (uint pin = ADDR_LSB; pin < ADDR_LSB + 16; pin++) {
+        setGpioFunctionFast(pin, fn);
+	}
+	for (uint pin = DATA_LSB; pin < DATA_LSB + 8; pin++) {
+        setGpioFunctionFast(pin, fn);
+	}
+	// Its old size (0x8c), jumped over: the 1MHz cores are sensitive to where the code after it sits.
+	__asm volatile("b 1f\n .space 54\n 1:");
+}
+
+static inline void rd_wr_byte_async_program_init(PIO pio, uint sm, uint offset, float clkdiv, uint ADDR_LSB, uint DATA_LSB) {
+
+	// As of the RP2350B with 48 GPIOs, we need to set the base 32 we can work on in a single PIO!
+	LOG("Set base PIO base = %u\n", pio_get_gpio_base(pio));
+
+#if PICO_PIO_VERSION == 0
+#warning "PIO v0 - Move from Y to PINDIRS NOT supported!"
+#endif
+
+	// Create the configured pio_sm_config object.
+	pio_sm_config c = rd_wr_byte_async_program_get_default_config(offset);
+		
+	// The PIO is always running, just remap the GPIOs for PIO use.
+
+	initInput(pio, PHI2);
+	initInput(pio, BA);
+
+	// Allow PIO to control GPIO pin (as output)
+	initOutput(pio, _BUS_EN);
+	initOutput(pio, RD);
+	initOutput(pio, IOD_DIR);
+	initOutput(pio, _GAME);
+	// _GAME is wired straight to the cart port: sinking the C64's pull-up needs more than 2mA.
+	gpio_set_drive_strength(_GAME, GPIO_DRIVE_STRENGTH_12MA);
+	
+	for (uint8_t i = ADDR_LSB; i < ADDR_LSB + 16; i++) {
+		initOutput(pio, i);
+	}
+
+	// 7 6 5 4 3 2 1 0
+	for (uint8_t i = DATA_LSB; i < DATA_LSB + 8; i++) {
+		initInputOutput(pio, i);
+	}
+	
+	// Relative to _GAME (OUT base).
+	const uint64_t READ_PINDIRS_VALUE =
+		(0xFFFFULL << (ADDR_LSB - _GAME)) |
+		(1ULL << (_GAME - _GAME));
+
+	const uint64_t OUTPIN_MASK =
+		(1ULL << _BUS_EN) |
+		(1ULL << RD) |
+		(1ULL << IOD_DIR) |
+		(0xFFFFULL << ADDR_LSB) |
+		(0xFFULL << DATA_LSB) |
+		(1ULL << _GAME);
+
+	// Default IODIR, _GAME and _BUS_EN to 1 so we don't crash!
+	pio_sm_set_pins_with_mask64(pio, sm, 
+		(1ULL << IOD_DIR) | (1ULL << _BUS_EN) | (1ULL << _GAME), 
+		(1ULL << IOD_DIR) | (1ULL << _BUS_EN) | (1ULL << _GAME)
+	);
+	pio_sm_set_pindirs_with_mask64(pio, sm, OUTPIN_MASK, OUTPIN_MASK);
+
+	gpio_set_function_masked64(
+		OUTPIN_MASK,
+		pio == pio0 ? GPIO_FUNC_PIO0 : GPIO_FUNC_PIO2
+	);
+
+	pio_sm_set_consecutive_pindirs(pio, sm, _GAME, 1 + 8 + 16, true); // Matches OUT pin, 25
+
+	pio_sm_set_pindirs_with_mask64(pio, sm,
+		0, 
+		(1ULL << PHI2) | (1ULL << BA)
+	);
+
+	sm_config_set_jmp_pin(&c, BA);                 // READs wait while BA is LOW (RDY).
+	sm_config_set_in_pins(&c,  _IRQ);   	       // IN: _IRQ, _NMI, _GAME, D0..D7 on GPIO 21..31 (see BUS_SAMPLE_*).
+
+	sm_config_set_out_pins(&c, _GAME, 1 + 8 + 16); // _GAME + D0-7 + Address on GPIO 23..47
+	
+	sm_config_set_set_pins(&c, RD, 2);             // The mode of operation as 2 bits (see SEL_DATA_RD/WR modes)
+	sm_config_set_sideset_pins(&c, _BUS_EN);       // Only 1 bit needed for SideSet
+
+   	sm_config_set_in_shift(&c, false, true, 11);  // Shift to LEFT, autopush ENABLED on 11 bits (see BUS_SAMPLE_*).
+   	sm_config_set_out_shift(&c, true, false, 32); // Shift to RIGHT, autopull DISABLED
+
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(pio, sm, offset + rd_wr_byte_async_offset_set_y_start, &c);
+
+	pio_sm_set_enabled(pio, sm, true);
+
+	// PINDIRS value in Y to flip back to READ.
+	pio_sm_put_blocking(pio, sm, READ_PINDIRS_VALUE);
+	pio_sm_exec(pio, sm, pio_encode_pull(false, false)); // PULL BLOCK
+	pio_sm_exec(pio, sm, pio_encode_mov(pio_y, pio_osr)); 
+
+	// Clear X
+	pio_sm_exec(pio, sm, pio_encode_mov(pio_x, pio_null)); 
+
+	// START DISABLED
+	pio_sm_set_enabled(pio, sm, false);
+
+	// RW_ and _GAME are wired straight to the C64: released until ownBuses() has the 6510 off the bus.
+	pio_sm_set_pindirs_with_mask64(pio, sm, 0, (1ULL << RD) | (1ULL << _GAME));
+}
+%}

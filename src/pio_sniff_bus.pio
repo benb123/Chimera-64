@@ -1,0 +1,244 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; GeekyOneProductions Sep 2026
+;
+
+.define IRQ_VIC_3CYCLE  3 ; Becomes 1 when in a 3 cycle remaining to VIC-II takeover window.
+.define IRQ_RW_BEGIN    2 ; Becomes 1 when READ/WRITE is about to start for CPU cycle.
+;.define IRQ_PHI2        1 ; Basically the same as PHI2 without requiring the use of the GPIO.
+
+; _IO1 (GPIO 2) and _IO2 (GPIO 1) are outside this PIO's GPIO 16-47 window: the CPU reads _IO2 itself, while
+; PHI2 is HIGH, after the address has been pushed (getBusTx()).
+
+; Side Set bit.
+.define IOD_DIR         20 ; Output HIGH to READ the DATA bus or LOW to WRITE.
+
+.define RD              19 ; HIGH when READING from the Bus
+
+; Set Bit
+.define _BUS_EN         18 ; Output LOW to allow Address
+.define public BUS_ENABLED  0
+.define public BUS_DISABLED 1
+
+.define public ROM_PULL_WAIT 5    ; pio_sniff_rom: PIO cycles from the bank table to the PULL (core 1's deadline)
+.define public ROM_STALL_SETTLE 3 ; pio_sniff_rom: after PHI2 rises (a read held by BA waits for the edge here)
+
+; Opcodes JMP and WAIT use BA.
+.define BA       		17 ; This is pulled LOW by the VIC-II max 3 cycles prior to AEC going low. Our notice period.
+.define PHI2     		16
+
+.program pio_sniff_bus
+
+.side_set 1 ; used for IOD_DIR
+
+read_value:
+	nop 						side 1 [8]
+	in pins, 29					side 1
+.wrap_target
+PUBLIC start:
+end_of_write:
+	mov pindirs, NULL			side 1   ; D0..D7 back to INPUT (the OUT pins).
+	pull noblock				side 1   ; Discard an answer the CPU queued too late for the last READ, so the
+	                                     ; next READ can't take it. (Empty FIFO: OSR = X, harmless.)
+
+	; We need to be prior to PHI2 going HIGH i.e. in the VIC-II cycle.
+	wait 1 irq IRQ_RW_BEGIN		side 1 [4]
+	jmp PIN read_mode			side 1
+
+	; WRITE: the address early in PHI2 HIGH (so the CPU can read _IO2 while it is valid), then all bus bits
+	; (the data) at its end.
+
+	wait 1 gpio PHI2			side 1 [2]
+	in pins, 29					side 1 ; Address (and RD = 0)
+	wait 0 gpio PHI2			side 1 
+
+	in pins, 29					side 1 ; Input all bus bits
+	jmp end_of_write			side 1
+
+read_mode:
+	; READs stop immediately on BA low. BA itself (LOW ~100ns into PHI1, steady in PHI2), not the BA monitor's
+	; IRQ_VIC_3CYCLE: that is only set from the second BA LOW cycle (for the REU's writes, pio_ba_monitor.pio).
+	wait 1 gpio BA				side 1
+	; When BA goes HIGH again, we need to resync to same pos as IRQ_RW_BEGIN/PHI2 HIGH.
+	;wait 1 irq  IRQ_PHI2		side 1 [2]
+	wait 1 gpio PHI2			side 1 [2]
+
+	; 2-8 x 12ns from PHI2 HIGH at this point.
+
+	; Input all bus bits (for ADDRESS) --> CPU. The CPU may only queue an answer while the SM is still here
+	; (read_window): after the PULL below a late answer would be taken by the next READ.
+PUBLIC read_window:
+	in pins, 29					side 1 [15]
+
+	; This is the window until pull noblock for the RP2350B CPU to respond...
+	; 24 x 12ns = 216 - 288ns
+
+	; Need to get the response to return the 6510 READ request.
+	mov x, NULL					side 1
+	pull noblock 				side 1   
+	mov x, osr					side 1
+	jmp !x read_value			side 1
+
+read_response:
+	; Only D0..D7 OUTPUT For Read (PIO version > 0)
+	mov pindirs, Y        		side 1 [1]
+
+	; 24-30 x 12ns: No later than 100ns prior to falling edge of PHI2.
+	out pins, 8 				side 0 [9]; Set D0..D7 value.
+
+.wrap
+
+;
+; ------------------------------------------------------------------------------------------------------------
+; pio_sniff_rom: pio_sniff_bus plus replacing the KERNAL / BASIC ROMs through Ultimax mode (passive mode, no
+; extra hardware): for a CPU READ in a bank being replaced, _GAME goes LOW in the CPU's half. The PLA then
+; deselects the C64's own ROM ($E000-$FFFF becomes ROMH, $A000-$BFFF nothing: no cartridge answers) and the
+; board drives the byte. Only for reads (Ultimax sends $E000+ writes to the cartridge, not RAM) and only in the
+; CPU's half (in the VIC's, Ultimax changes what the VIC fetches).
+;
+; Which banks: the 6510's port ($01) decides, and its writes never show on the bus: core 1's shadow 6510 follows
+; the real one (src/6502/test_shadow.c) and rewrites the bank table (instructions 0-7) as the map changes.
+; A13-A15 index it (OUT PC). A replaced bank's entry is 'set pindirs, 1' (_GAME LOW: its value is 0), falling
+; through to the next; any other's 'jmp rom_decided'. (So any set of banks works: the run of SETs ends at a JMP
+; or at rom_decided.)
+;
+; The answer (core 1, as for the REU's registers): OSR = pins (9: _GAME = 0, D0-D7) | pindirs (9) << 9.
+; A ROM byte: pindirs 0x1FF (_GAME stays LOW); an REU register: 0x1FE (_GAME not touched). The byte and _GAME
+; are held until PHI2 falls, then let go together (MOV PINDIRS, NULL).
+;
+; pio2 is full (32): the BA monitor runs in pio1 (ba_monitor, unchanged), this waits on its IRQ_RW_BEGIN ('irq prev'), and on BA itself.
+; OUT pins / MOV PINDIRS: _GAME + D0-D7 (GPIO 23-31). SET pins: _GAME. IN pins: from RD (19), 29 bits.
+; JMP pin: RD. Side-set: IOD_DIR.
+
+.program pio_sniff_rom
+.side_set 1
+.origin 0
+PUBLIC bank_table:
+	jmp rom_decided				side 1   ; $0000 (core 1 rewrites these eight)
+	jmp rom_decided				side 1   ; $2000
+	jmp rom_decided				side 1   ; $4000
+	jmp rom_decided				side 1   ; $6000
+	jmp rom_decided				side 1   ; $8000
+	jmp rom_decided				side 1   ; $A000
+	jmp rom_decided				side 1   ; $C000
+	jmp rom_decided				side 1   ; $E000
+PUBLIC rom_decided:
+	mov x, NULL					side 1 [ROM_PULL_WAIT]  ; until the deadline for core 1's answer
+	pull noblock				side 1
+	mov x, osr					side 1
+	jmp !x rom_read_value		side 1
+	out pins, 9					side 1   ; the byte (and _GAME's value, 0) while still inputs...
+	out pindirs, 9				side 0   ; ...then out, with the data transceiver turned outward
+	wait 0 gpio PHI2			side 0   ; held until the CPU's half ends
+.wrap_target
+PUBLIC rom_start:
+	mov pindirs, NULL			side 1   ; D0-D7 and _GAME let go
+	pull noblock				side 1   ; (an answer queued too late)
+	wait 1 irq prev IRQ_RW_BEGIN side 1 [4]
+	jmp PIN rom_read_mode		side 1
+	wait 1 gpio PHI2			side 1 [2]   ; WRITE: as pio_sniff_bus
+	in pins, 29					side 1
+	wait 0 gpio PHI2			side 1
+	in pins, 29					side 1
+	jmp rom_start				side 1
+rom_read_mode:
+	wait 1 gpio BA				side 1   ; as pio_sniff_bus (BA, not IRQ_VIC_3CYCLE)
+	wait 1 gpio PHI2			side 1 [ROM_STALL_SETTLE]  ; after a stall: the edge itself (the address needs time)
+PUBLIC rom_read_window:
+	in pins, 29					side 1   ; the address, to core 1
+	mov osr, pins				side 1   ; again (the same address) for the bank table
+	out null, 26				side 1
+	out pc, 3					side 1   ; A13-A15
+rom_read_value:
+	nop							side 1 [8]   ; not answered: the data at the end of the CPU's half
+	in pins, 29					side 1
+.wrap
+
+% c-sdk {
+
+#include "util/logging.h"
+
+extern void initInput(PIO pio, uint pin);
+extern void initInputOutput(PIO pio, uint pin);
+extern void initOutput(PIO pio, uint pin);
+
+static inline void pio_sniff_bus_program_init(PIO pio, uint sm, uint offset, float clkdiv, uint ADDR_LSB, uint DATA_LSB) {
+
+	// As of the RP2350B with 48 GPIOs, we need to set the base 32 we can work on in a single PIO!
+	LOG("Sniff Bus SM set base PIO base = %u\n", pio_get_gpio_base(pio));
+
+	// Create the configured pio_sm_config object.
+	pio_sm_config c = pio_sniff_bus_program_get_default_config(offset);
+		
+	// The PIO is always running, just remap the GPIOs for PIO use.
+
+	initOutput(pio, IOD_DIR);
+	initOutput(pio, _BUS_EN);
+	initInput(pio, PHI2);
+	initInput(pio, BA);
+	initInput(pio, RD);
+	
+	for (uint8_t i = ADDR_LSB; i < ADDR_LSB + 16; i++) {
+		initInput(pio, i);
+	}
+
+	// 7 6 5 4 3 2 1 0
+	for (uint8_t i = DATA_LSB; i < DATA_LSB + 8; i++) {
+		initInputOutput(pio, i);
+	}
+		
+	// All inputs except Data lines (responding to a 6510 READ request)
+	const uint64_t READ_PINDIRS_VALUE = 0xFFULL;
+
+	const uint64_t OUTPIN_MASK = (1ULL << IOD_DIR) | (1ULL << _BUS_EN);
+
+	// Default IODIR to 1.
+	pio_sm_set_pins_with_mask64(pio, sm, OUTPIN_MASK, OUTPIN_MASK);
+	pio_sm_set_pindirs_with_mask64(pio, sm, OUTPIN_MASK, OUTPIN_MASK); 
+
+	gpio_set_function_masked64(
+		OUTPIN_MASK | (0xFFFFULL << ADDR_LSB) | (0xFFULL << DATA_LSB),
+		pio == pio0 ? GPIO_FUNC_PIO0 : GPIO_FUNC_PIO2
+	);
+
+	sm_config_set_set_pins(&c, _BUS_EN, 1);        // _BUS is off only when not responding to a READ.
+	sm_config_set_sideset_pins(&c, IOD_DIR);       // Only 1 bit needed for SideSet
+
+	// INPUTS
+	pio_sm_set_pindirs_with_mask64(pio, sm,
+		0, 
+		(1ULL << PHI2) | (1ULL << BA) | (1ULL << RD) |
+		(0xFFFFULL << ADDR_LSB) |
+		(0xFFULL << DATA_LSB) |
+		(1ULL << _GAME)
+	);
+
+	sm_config_set_in_pins(&c, RD);  // Data IN instructions on GPIO 19..31.
+
+	sm_config_set_out_pins(&c, DATA_LSB, 8); // D0-7
+
+	sm_config_set_jmp_pin(&c, RD);  // Conditional behaviour on Read/Write.
+		
+   	sm_config_set_in_shift(&c, false, true, 29);  // Shift to LEFT, autopush ENABLED. Address (16), Data (8) .. RD
+   	// Shift to RIGHT, autopull DISABLED: the program only uses explicit PULL NOBLOCKs. With autopull on, a PULL
+   	// is a no-op while the OSR is still full from the last one (nothing shifted out since), so an answer queued by
+   	// the CPU was never taken. The CPU queues 0x100 | data, so X is non-zero for an answer of $00.
+   	sm_config_set_out_shift(&c, true, false, 9);
+
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(pio, sm, offset + pio_sniff_bus_offset_start, &c);
+	pio_sm_set_enabled(pio, sm, true);
+
+	// PINDIRS value in Y to flip back to READ.
+	pio_sm_put_blocking(pio, sm, READ_PINDIRS_VALUE);
+	pio_sm_exec(pio, sm, pio_encode_pull(false, false)); // PULL BLOCK
+	pio_sm_exec(pio, sm, pio_encode_mov(pio_y, pio_osr)); 
+	pio_sm_exec(pio, sm, pio_encode_set(pio_pins, BUS_ENABLED));
+
+	// Clear X
+	pio_sm_exec(pio, sm, pio_encode_mov(pio_x, pio_null)); 
+
+	// START DISABLED
+	pio_sm_set_enabled(pio, sm, false);
+}
+%}

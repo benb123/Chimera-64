@@ -1,0 +1,46 @@
+Modules list:
+-------------
+eftest.o:
+    BSS               Offs=000000  Size=00000F  Align=00001  Fill=0000
+    ZEROPAGE          Offs=000000  Size=000004  Align=00001  Fill=0000
+    HEADER            Offs=000000  Size=000009  Align=00001  Fill=0000
+    COLD              Offs=000000  Size=000033  Align=00001  Fill=0000
+    MAIN              Offs=000000  Size=0005AB  Align=00001  Fill=0000
+    STUB              Offs=000000  Size=00001C  Align=00001  Fill=0000
+    VECTORS           Offs=000000  Size=000006  Align=00001  Fill=0000
+
+
+Segment list:
+-------------
+Name                   Start     End    Size  Align
+----------------------------------------------------
+ZEROPAGE              0000FB  0000FE  000004  00001
+HEADER                008000  008008  000009  00001
+COLD                  008009  00803B  000033  00001
+MAIN                  00C000  00C5AA  0005AB  00001
+BSS                   00CC00  00CC0E  00000F  00001
+STUB                  00FF00  00FF1B  00001C  00001
+VECTORS               00FFFA  00FFFF  000006  00001
+
+
+Exports list by name:
+---------------------
+__MAIN_LOAD__             00803C RLA    __MAIN_RUN__              00C000 RLA    
+__MAIN_SIZE__             0005AB REA    
+
+
+Exports list by value:
+----------------------
+__MAIN_SIZE__             0005AB REA    __MAIN_LOAD__             00803C RLA    
+__MAIN_RUN__              00C000 RLA    
+
+
+Imports list:
+-------------
+__MAIN_LOAD__ ([linker generated]):
+    eftest.o                  eftest.s(38)
+__MAIN_RUN__ ([linker generated]):
+    eftest.o                  eftest.s(38)
+__MAIN_SIZE__ ([linker generated]):
+    eftest.o                  eftest.s(38)
+

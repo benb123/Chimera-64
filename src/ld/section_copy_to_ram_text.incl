@@ -1,0 +1,130 @@
+/* SPDX-License-Identifier: BSD-3-Clause */
+/* Chimera-64: the SDK's file (pico-sdk pico_standard_link/script_include), with the virtual CPUs' code
+   (emulator6510.cpp, emulator65816.cpp) taken out: it goes in the CPU overlay (section_copy_to_ram_text.incl). */
+/* Defines the following symbols for use by code:
+    __ram_text_start__, __ram_text_end__, __ram_text_source__
+*/
+
+SECTIONS
+{
+    .text : {
+        __ram_text_start__ = .;
+        *(.init)
+        /* Our files before emulator.cpp, in link order (CMakeLists.txt), then emulator.cpp at a fixed address: the
+           1MHz cores are sensitive to where their code is (readByteResult(), main_active.cpp's first, and
+           emulator.cpp's readFromC64()/writeToC64() are called from the CPU loops; core 0 runs emulator.cpp).
+           Cold code moved to flash (section_copy_to_ram_rodata.incl) leaves room here for the others to grow. */
+        *pico6510.dir/interface/busAccess.cpp.o(.text*)
+        *pico6510.dir/util/Utils.cpp.o(.text*)
+        *pico6510.dir/util/logging.cpp.o(.text*)
+        *pico6510.dir/util/scrn_utils.cpp.o(.text*)
+        *pico6510.dir/REU/reu.cpp.o(.text*)
+        ASSERT(. <= __ram_text_start__ + 0x13bc, "busAccess.cpp .. reu.cpp grew: main_active.cpp would move");
+        . = __ram_text_start__ + 0x13bc;      /* 0x200014cc: readByteResult() */
+        *pico6510.dir/main_active.cpp.o(.text*)
+        *pico6510.dir/resources.cpp.o(.text*)
+        *pico6510.dir/romConfig.cpp.o(.text*)
+        *pico6510.dir/cart.cpp.o(.text*)
+        *pico6510.dir/settings.cpp.o(.text*)
+        *pico6510.dir/optionsMenu.cpp.o(.text*)   /* none: in flash (section_copy_to_ram_rodata.incl) */
+        *pico6510.dir/boot.cpp.o(.text*)
+        /* main_passive.cpp at its place: the CPU loops call its copies of readByteRequest() and writeByte(). The
+           console's commands (remote.cpp, cold) used to be before it: after it, cart.cpp and boot.cpp can grow. */
+        ASSERT(. <= __ram_text_start__ + 0x52e8, "cart.cpp .. boot.cpp grew: main_passive.cpp would move");
+        . = __ram_text_start__ + 0x52e8;      /* 0x200053f8: readByteRequest() */
+        *pico6510.dir/main_passive.cpp.o(.text*)
+        *pico6510.dir/boot.cpp.o(.hook_text*)   /* the diagnostic's way in, core 1's start: they move nothing hot */
+        *pico6510.dir/remote.cpp.o(.text*)
+        ASSERT(. <= __ram_text_start__ + 0x60bc, "main_active.cpp .. main_passive.cpp grew: emulator.cpp would move");
+        . = __ram_text_start__ + 0x60bc;      /* 0x200061cc: emulator.cpp */
+        *(EXCLUDE_FILE(*emulator6510.cpp.o *emulator65816.cpp.o *m65jit.cpp.o *passiveRom.cpp.o) .text*)
+        /* The other time critical code (the SDK has it in .data, after the overlay): here, so the 6510's code
+           growing (the JIT) doesn't move it. Moving core1_entry() and the GPIO IRQ handler 192 bytes gave 679
+           jiffies, not 678, at 1MHz. */
+        ASSERT(. == __ram_text_start__ + 0xf450, "the code before .time_critical changed size: it would move");
+        *(EXCLUDE_FILE(*emulator6510.cpp.o *emulator65816.cpp.o *m65jit.cpp.o *passiveRom.cpp.o) .time_critical*)
+        *(.fini)
+        /* Pull all c'tors into .text */
+        *crtbegin.o(.ctors)
+        *crtbegin?.o(.ctors)
+        *(EXCLUDE_FILE(*crtend?.o *crtend.o) .ctors)
+        *(SORT(.ctors.*))
+        *(.ctors)
+        /* Followed by destructors */
+        *crtbegin.o(.dtors)
+        *crtbegin?.o(.dtors)
+        *(EXCLUDE_FILE(*crtend?.o *crtend.o) .dtors)
+        *(SORT(.dtors.*))
+        *(.dtors)
+
+        *(.eh_frame*)
+        . = ALIGN(4);
+        /* The end at a fixed address: the time critical code above can change size a little without moving the
+           CPU overlay, .data and .bss after it. */
+        ASSERT(. <= __ram_text_start__ + 0x11e04, ".time_critical grew: the CPU overlay, .data and .bss would move");
+        . = __ram_text_start__ + 0x11e04;     /* 0x20011f14 */
+        __ram_text_end__ = .;
+    } > RAM AT> RAM_STORE
+    __ram_text_source__ = LOADADDR(.text);
+    . = ALIGN(4);
+
+    /* The virtual CPUs' code. Only one runs per boot (a boot mode change resets), so both share one SRAM region.
+       crt0 doesn't copy it: loadCpuOverlay() (emulator.cpp) copies the booted CPU's from flash before its run
+       loop. NOCROSSREFS: neither may refer to the other. */
+    OVERLAY : NOCROSSREFS {
+        .ovl6510  { *emulator6510.cpp.o(.time_critical.f_rdSlow)   /* first: w65_exec() where it was */
+                    *emulator6510.cpp.o(.text* .time_critical*)
+                    *emulator6510.cpp.o(.ovl6510_icr*) *m65jit.cpp.o(.ovl6510_icr*)  /* $DD0D reads: in the gap here */
+                    /* The run loop at its place (emulator6510.cpp: where the 6510 at 1MHz gives 678, its 677/678
+                       mix as before; 0x1E5B4 until the 80 column plan's hooks grew w65_exec); w65_exec() before it may
+                       shrink, not grow past it (the link fails). */
+                    . = 0x1ECB8; *emulator6510.cpp.o(.ovl6510_tail.fetchResult) *emulator6510.cpp.o(.ovl6510_tail*)
+                    *m65jit.cpp.o(.jit_text* .jit_rodata* .text* .time_critical* .rodata*)
+                    /* (in this order: as before the 65816 had copies; core 1's code, the copper80 check moved) */
+                    *vicFeed.cpp.o(.ovl6510_w80.w80Cycle) *vicFeed.cpp.o(.ovl6510_w80.w80Restart)
+                    *vicFeed.cpp.o(.ovl6510_w80.w80RestartAt58) *vicFeed.cpp.o(.ovl6510_w80.w80HealCheck)
+                    *vicFeed.cpp.o(.ovl6510_w80.w80QuietCheck) *vicFeed.cpp.o(.ovl6510_w80*)
+                    /* The SID capture (sidCapture.cpp): core 1 calls the booted CPU's drain at one address, so it's first, at a
+                       place past the end of both CPUs' code above (either growing past it: the link fails). */
+                    . = 0x249C0; KEEP(*sidCapture.cpp.o(.ovl6510_sid.drain)) KEEP(*sidCapture.cpp.o(.ovl6510_sid.page)) . = ALIGN(4); }
+        .ovl65816 { /* In the file's order, but w65f_run() just before the run loop, where it was when native mode was all in
+                       that file: the 1MHz core (w65c_run()) and all the others stay at their addresses. */
+                    *emulator65816.cpp.o(.text* .time_critical.[!ew]* .time_critical.w65[!f]* .time_critical.w65fn_run* .time_critical.w80[!R]*)
+                    . = 0xDB68;   /* w65f_run()'s place, whatever the size of w65fn_run() (too big: the link fails) */
+                    *emulator65816.cpp.o(.time_critical.w65f_run*)
+                    *emulator65816.cpp.o(.text* .time_critical*)
+                    /* Native mode in turbo (emulator65816native.cpp), in the two gaps before the 80 columns' fixed
+                       addresses: the interpreter in the first (30KB), its tables and helpers in the second (13KB). */
+                    *(.ovl816_native.w65fNative)
+                    /* The 80 columns' that code outside the overlays calls (vicFeed.cpp's OVL816_W80, emulator65816.cpp's
+                       .ovl816_at): each at its 6510 copy's address, so one symbol is the booted CPU's. In the 6510's
+                       order; each no bigger than the 6510's (the link fails: the location counter moved backwards). */
+                    . = _Z17currentPCForStatsv - ADDR(.ovl6510);  KEEP(*emulator65816.cpp.o(.ovl816_at.pc))
+                    *(.ovl816_native*) *emulator65816native.cpp.o(.rodata*)
+                    . = _Z10w80PlanRunv - ADDR(.ovl6510);         KEEP(*emulator65816.cpp.o(.ovl816_at.plan))
+                    . = _Z11w80D016At56mm - ADDR(.ovl6510);       KEEP(*emulator65816.cpp.o(.ovl816_at.d016))
+                    . = _Z11w80CycleRamv - ADDR(.ovl6510);        KEEP(*vicFeed.cpp.o(.ovl65816_w80.w80Cycle))
+                    . = _Z13w80RestartRamv - ADDR(.ovl6510);      KEEP(*vicFeed.cpp.o(.ovl65816_w80.w80Restart))
+                    . = _Z17w80RestartAt58Ramv - ADDR(.ovl6510);  KEEP(*vicFeed.cpp.o(.ovl65816_w80.w80RestartAt58))
+                    *vicFeed.cpp.o(.ovl65816_w80*)   /* the rest: only the 65816's own code calls them */
+                    . = _Z11sidDrainRamv - ADDR(.ovl6510);        KEEP(*sidCapture.cpp.o(.ovl65816_sid.drain))
+                    KEEP(*sidCapture.cpp.o(.ovl65816_sid.page)) . = ALIGN(4); }
+        /* Passive mode with replaced ROMs: core 1's loop and the shadow 6510 (passiveRom.cpp, passiveRomSetup()) */
+        .ovlpassive { *passiveRom.cpp.o(.text* .time_critical* .rodata* .ovlpassive_vars*) . = ALIGN(4); }
+    } > RAM AT> RAM_STORE
+    __cpu_overlay_start__ = ADDR(.ovl6510);
+    /* A fixed size, room for the JIT (6502/m65jit.h, .jit_text, last in the 6510's): the 1MHz cores are sensitive
+       to where their code and data are, and the JIT growing mustn't move .data and .bss (679 jiffies, not 678). */
+    __cpu_overlay_size__ = 0x25000;
+    __cpu_overlay_end__ = ADDR(.ovl6510) + __cpu_overlay_size__;
+    .cpu_overlay_reserve (NOLOAD) : { . = ALIGN(4); *(.sid_noload)   /* the SID capture's queue (sidCapture.h) */
+                                      . = __cpu_overlay_size__ - MAX(SIZEOF(.ovl6510), MAX(SIZEOF(.ovl65816), SIZEOF(.ovlpassive))); } > RAM
+}
+/* An inline function emitted in both CPUs' files and elsewhere is kept from one file only: it must not be an
+   overlay copy (common code would call it in the other boot mode). */
+ASSERT(_Z14readByteResultv < __cpu_overlay_start__ || _Z14readByteResultv >= __cpu_overlay_end__,
+       "readByteResult() was kept from an overlay file: make it static, or link main_active.cpp first")
+ASSERT(SIZEOF(.ovl6510) <= __cpu_overlay_size__ && SIZEOF(.ovl65816) <= __cpu_overlay_size__ &&
+       SIZEOF(.ovlpassive) <= __cpu_overlay_size__,
+       "a CPU overlay is bigger than __cpu_overlay_size__ (section_copy_to_ram_text.incl)")
+ASSERT(_Z11sidDrainRamv == _Z11sidDrain816v && _Z7sidPageth == _Z10sidPage816th, "sidCapture.cpp: the two CPUs' copies must be at one address")

@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Chimera64")(type "KiCad")(uri "${KIPRJMOD}/mod")(options "")(descr "Chimera-64's own footprints"))
+)

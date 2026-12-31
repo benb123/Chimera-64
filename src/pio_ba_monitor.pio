@@ -1,0 +1,103 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; GeekyOneProductions Jul 2026
+;
+
+.define public IRQ_VIC_3CYCLE  3 ; 1 from the end of the first BA LOW cycle until BA is HIGH again (see below).
+.define public IRQ_RW_BEGIN    2 ; Becomes 1 when READ/WRITE is about to start for CPU cycle.
+;.define public IRQ_PHI2        1 ; Basically the same as PHI2 without requiring the use of the GPIO.
+
+; Opcodes JMP and WAIT use BA.
+.define BA       		17 ; This is pulled LOW by the VIC-II max 3 cycles prior to AEC going low. Our notice period.
+.define PHI2     		16
+
+.program ba_monitor
+	
+.wrap_target
+top:
+	wait 1 gpio PHI2			 [14]  ; Idle whilst waiting for next byte to read/write. (Was [13] + a second
+	                                   ; 'wait 1 gpio PHI2': the slot is the IRQ_VIC_3CYCLE set below.)
+	wait 0 gpio PHI2			 [19]  ; PHI2 LOW - the VIC-II cycle is in progress. BA looked at ~275ns in: see below.
+	;irq clear IRQ_PHI2           [8]
+	
+	; BA goes LOW 98ns following the PHI2 LOW cycle for 3 cycles prior to VICII takeover. 
+	; See below:
+	; C = CPU cycle, V = VIC cycle, Number = the Y scratch register
+
+	;C  3  C  2  C  1  C  0  V     VICII ...      V  3  C  3  C
+	;__    __    __    __    __                   __    __    __
+	;  \__/  \__/  \__/  \__/  \   VICII ...        \__/  \__/  \...   PHI2
+	;__                                               ___________...
+	;  \________________________   VICII ...      ___/                 BA
+
+	jmp PIN BA_high					  	 ; BA is HIGH if VIC-II has not requested the BUS.
+
+	; BA is LOW. IRQ_VIC_3CYCLE is set at the end of this cycle (below, after IRQ_RW_BEGIN), not here: in the
+	; first notice cycle it is still clear at BA_low, so a DMA WRITE from the REU (src/REU/reu.cpp
+	; writeInNextBAHighCycle()) still happens in it, from the second on it waits. As VICE's REU, and as the
+	; reutiming2 data: an REU->C64 fetch pauses one cycle less than a C64->REU stash for each BA LOW period
+	; (src/tests/C64/timing/reuspr.s, reuscroll.s: Sonic's REU scroll). The 6510's own READs are held by the rd_wr
+	; SM's look at BA, and the passive sniffer's by BA itself (pio_sniff_bus.pio), not by this flag.
+	;
+	; The 3 notice cycles counted down; from the 4th, no IRQ_RW_BEGIN while BA is LOW, and BA is looked at again
+	; next cycle at the same point (not waited for): IRQ_RW_BEGIN is then always as far into PHI1. Waiting for BA to
+	; rise and timing IRQ_RW_BEGIN from it made it late when BA rose late in PHI1 (cycle 55 between a badline and
+	; sprite 0's DMA, ~1 boot in 2): a READ held through them put its address and _GAME out in PHI2, after the DRAM
+	; had latched the held READ's $FFFF, and read RAM's $FF (Metal Dust read $D019 as $FF and its scoreboard split
+	; ran ~100 lines early: src/tests/C64/timing/d019read.s).
+	jmp !Y top                           ; the VIC-II has the bus: nothing this cycle (the flag is already set)
+	jmp Y--, BA_low				  [1] ; (Y isn't 0 here: always taken) [1]: 4 to BA_low, as the BA_high path
+
+BA_high:
+	; BA is HIGH
+	irq clear IRQ_VIC_3CYCLE
+	set Y, 3					  [1] ; Reset Y to 3 cycles remaining for when BA goes LOW again.
+PUBLIC BA_low:
+	; 18 x 12.5ns = 225ns into PHI2 LOW
+	nop                          [15] ; with the 4 before it (both paths) and BA's look 10 later, IRQ_RW_BEGIN where it
+	                                  ; was (the former nop [12] + nop [15]: 29 cycles at 12ns, 27 at 12.5ns). BA is
+	                                  ; looked at that late because after a badline it rises well after the ~100ns
+	                                  ; below: at ~150ns the CPU lost a cycle each badline (6510 1MHz bench 679).
+	                                  ; NOTE 1 less cycle when buffering PHI2 via '245 driver.
+	; ~41 x 12ns (~39 x 12.5ns) into PHI2 LOW. 
+	; Below is the WINDOW in which a new READ/WRITE command must be queued to achieve 1MHz!
+flagit:
+	;irq set   IRQ_PHI2                ; PHI2 is HIGH.
+	irq set   IRQ_RW_BEGIN
+	irq clear IRQ_RW_BEGIN
+
+	; PHI2 is now theoretically HIGH!
+	jmp PIN top                          ; BA HIGH (as it was in PHI1): no flag
+	irq set IRQ_VIC_3CYCLE               ; BA LOW (a notice cycle): the flag from the next cycle on
+
+.wrap
+
+% c-sdk {
+
+#include "util/logging.h"
+
+extern void initInput(PIO pio, uint pin);
+
+static inline void ba_monitor_program_init(PIO pio, uint sm, uint offset, float clkdiv) {
+
+	// As of the RP2350B with 48 GPIOs, we need to set the base 32 we can work on in a single PIO!
+	LOG("BA Monitor SM: base PIO base = %u\n", pio_get_gpio_base(pio));
+
+	// Create the configured pio_sm_config object.
+	pio_sm_config c = ba_monitor_program_get_default_config(offset);
+
+	initInput(pio, PHI2);
+	initInput(pio, BA);
+		
+	pio_sm_set_pindirs_with_mask64(pio, sm,
+		0, 
+		(1ULL << PHI2) | (1ULL << BA)
+	);
+		
+	sm_config_set_jmp_pin(&c, BA);			       // Conditional behaviour on the BA mode...
+
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(pio, sm, offset, &c);
+	pio_sm_set_enabled(pio, sm, true);
+}
+%}

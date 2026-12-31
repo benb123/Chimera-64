@@ -1,0 +1,360 @@
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; The Ultimax feed: in the VIC-II's half cycle, the board puts a byte on the data bus for the VIC's fetches
+; that the PLA sends to the cartridge's ROMH ($3000-$3FFF of the VIC's bank when _GAME is LOW, i.e. Ultimax).
+; Nothing else answers there (no cartridge fitted), so the byte is ours. First version: one constant byte,
+; and only the VIC's fetches in its own half cycle (PHI2 LOW): the g-accesses (bitmap / character pixels),
+; sprite pointers, one of each sprite's three data bytes and the idle byte. Not the fetches in the CPU's
+; half on badlines and sprite DMA.
+;
+; At boot when the vicfeed setting is on, vicFeed.cpp loads vic_feed_table (the per-address version below; this
+; constant-byte vic_feed was the first, worked on the board, and is kept for the simulator's --feed const), the
+; feed itself off until !feed. Checked in simulation (tools/pio_feed_sim.py); the C64 side's timings there (PLA delay, when the VIC's address is out,
+; when it latches) are estimates for a scope.
+
+; Hardware (PicoHardware.h): _BUS_EN (18) enables the address and data transceivers together. ADDR_DIR (1)
+; sets the address transceivers' direction (HIGH = C64 to RP2350B, with a pull-up), IOD_DIR (20) the data
+; transceiver's (HIGH = inward). _ROMH (5) is the cart port's /ROMH: LOW when the PLA selects ROMH (in the
+; VIC's half only ROMH can be selected: the PLA's other ROM terms need AEC HIGH).
+;
+; Why the PLA's /ROMH and not the address: during the VIC's fetches the system bus's A12-A15 aren't the VIC's
+; (the VIC's A12/A13 reach the PLA as VA12/VA13), so A12/A13 on the bus can't say "ROMH".
+;
+; The four state machines, all at the same clock divider, started together (pio_enable_sm_multi_mask_in_sync):
+;   pio0 SM0  rd_wr_byte_async (pio_rd_wr_byte.pio, unchanged): the CPU's accesses, in its half cycle.
+;   pio0 SM1  vic_feed (here): puts the byte out, in the VIC's half.         pio0 GPIO base 16 (16-47)
+;   pio1 SM0  ba_monitor_feed (here): ba_monitor moved to pio1 (pio0 is full: 20 + 12 instructions), setting
+;             pio0's IRQ_RW_BEGIN / IRQ_VIC_3CYCLE flags through 'irq prev': SM0 and the CPU code see the
+;             same flags as before.                                           pio1 GPIO base 0 (0-31)
+;   pio1 SM1  addr_dir (here): owns ADDR_DIR, samples _ROMH and paces vic_feed.
+;
+; One VIC half cycle, as simulated (ns from PHI2 falling; inputs are seen 2 PIO cycles late):
+;    ~50  SM0 lets go of the bus (_BUS_EN HIGH; after a write one PIO cycle later).
+;    ~90  addr_dir sees _BUS_EN HIGH: ADDR_DIR HIGH (inward), FEED_IRQ to vic_feed.
+;   ~110  vic_feed: _GAME LOW (Ultimax for the VIC), its data pins out with the byte, address pins in.
+;         Transceivers still off.
+;   ~240  addr_dir samples _ROMH (FEED_PLA_WAIT): ROMH_IRQ if selected. vic_feed reads it a little later.
+; 275-325 ROMH: IOD_DIR LOW (outward), then _BUS_EN LOW: the byte is on the bus (the address transceivers
+;         point inward, at the Pico's address pins, which are inputs). Held FEED_HOLD + 1 PIO cycles.
+; 425-475 vic_feed: _BUS_EN HIGH, IOD_DIR HIGH, address pins out again (SM0's reads expect that). The VIC
+;         latches at the end of its half (~507): from here the bus's capacitance holds the byte.
+;         addr_dir sees _BUS_EN HIGH: ADDR_DIR LOW (outward) for the CPU's half.
+;   ~530  ba_monitor_feed: IRQ_RW_BEGIN; SM0 drives _BUS_EN LOW a cycle or two later. (A longer FEED_HOLD
+;         than 14 had the CPU's access start with ADDR_DIR still inward.)
+
+; Rules (checked cycle by cycle by tools/pio_feed_sim.py):
+;  - ADDR_DIR only changes while _BUS_EN is HIGH, and is HIGH whenever _BUS_EN is LOW in the VIC's half
+;    (the board must never drive the address against the VIC).
+;  - With ADDR_DIR HIGH and _BUS_EN LOW the Pico's address pins are inputs.
+;  - The data transceiver points outward (IOD_DIR LOW) with _BUS_EN LOW in the VIC's half only for ROMH.
+;  - IOD_DIR is HIGH whenever the Pico's data pins are inputs and _BUS_EN is LOW, and vice versa.
+;
+; Side-set is driven on every cycle its instruction is current, stalled or in its delay too, and where two SMs
+; drive a pin the higher numbered one wins. Seen on the board: vic_feed with a plain .side_set, stalled at its
+; 'wait 1 irq FEED_IRQ side 1', held _BUS_EN HIGH against SM0 all the time: none of the CPU's accesses reached the
+; C64 (no CIA reads: an IRQ storm). So vic_feed's side-set is optional, and only its hold loop has one: elsewhere
+; SM0's own side-set (it too is driven while SM0 stalls) has _BUS_EN. In the hold loop vic_feed wins: SM0's
+; side 1 (an access queued late, waiting for IRQ_RW_BEGIN) can't cut the feed short.
+
+.define public FEED_IRQ     4  ; pio0 flags, set by addr_dir: ADDR_DIR is HIGH, vic_feed may set up
+.define public ROMH_IRQ     5  ;   the PLA selected ROMH (read by vic_feed with MOV x, STATUS)
+
+.define public STALL        0  ; pio1's own flag, set by ba_monitor_feed while the VIC has the CPU's half (BA LOW
+                               ; 4 cycles on): addr_dir feeds those halves too (the sprites' 2 data bytes there)
+.define STOLEN_WAIT          1  ; PHI2 rising to the stolen half's FEED_IRQ: as the VIC half's (~90ns)
+.define IRQ_VIC_3CYCLE      3  ; pio0's flags (pio_ba_monitor.pio)
+.define IRQ_RW_BEGIN        2
+
+.define ADDR_DIR            1
+.define _ROMH              5
+.define PHI2               16
+.define BA                 17
+.define _BUS_EN            18
+.define IOD_DIR            20
+
+; ---- Tunables (PIO cycles of 12.5ns) ----
+.define public FEED_PLA_WAIT  11  ; FEED (Ultimax set) to sampling _ROMH: the VIC's address and the PLA
+.define FEED_STATUS_WAIT      9  ; vic_feed reads ROMH_IRQ after it is set: FEED_PLA_WAIT - 2 (fixed timing:
+                                 ; the two PIO blocks run in lockstep). As delays 7 + 1 + 1 below (an optional
+                                 ; side-set leaves 3 delay bits)
+.define public FEED_HOLD     12  ; the hold loop's count: the byte is driven FEED_HOLD + 1 cycles (15 broke the CPU's access)
+
+; ------------------------------------------------------------------------------------------------------------
+; pio0 SM1. OUT pins: D0-D7 and A0-A15 (GPIO 24-47; OSR = 0x00FFFF00: MOV PINDIRS, OSR = address out, data in;
+; ~OSR = data out, address in). SET pins: GPIO 20-23 (IOD_DIR, _IRQ, _NMI, _GAME: 21 and 22 aren't PIO pins,
+; writes to them do nothing). Side-set (optional): _BUS_EN. Y = the byte. MOV x, STATUS = ROMH_IRQ (STATUS_IRQ_SET).
+.program vic_feed
+.side_set 1 opt                            ; _BUS_EN, in the hold loop only (see above)
+.wrap_target
+	wait 1 irq FEED_IRQ                    ; ADDR_DIR is HIGH (cleared by the wait). No side-set: SM0's has _BUS_EN
+	set pins, 0b0001                   [7] ; _GAME LOW: Ultimax for the VIC's fetch. IOD_DIR HIGH.
+	mov pins, y                        [1] ; the byte on D0-D7 (address values: don't care, they are inputs next)
+	mov pindirs, ~osr                  [1] ; data pins out, address pins in (transceivers off). Delays: FEED_STATUS_WAIT
+	mov x, status                          ; all ones: ROMH (addr_dir set it FEED_PLA_WAIT + 1 after FEED)
+	jmp !x no_feed
+	set x, FEED_HOLD
+	set pins, 0b0000                       ; IOD_DIR LOW: the data transceiver points outward
+hold:
+	jmp x-- hold                  side 0   ; transceivers on: the byte is on the C64's data bus
+	nop                                    ; off: SM0's side 1 again (the Pico still drives its side: harmless)
+no_feed:
+	set pins, 0b0001                       ; IOD_DIR HIGH
+	mov pindirs, osr                       ; address pins out, data pins in: as SM0 left them
+.wrap
+
+; ------------------------------------------------------------------------------------------------------------
+; pio0 SM1, the per-address version (loaded by vicFeed.cpp): the byte for each fetch from a 4KB table, indexed
+; by the VIC's A0-A11. In the same 12 instructions as vic_feed (pio0: 20 + 12).
+;
+; The address is read late, after the ROMH check (as first written it was read first, at 125-175ns, with the look-up
+; running while the PLA decided: on the board some fetches then got a wrong A0-A2, the line in the character, from
+; the previous access, and wrong lines flickered, drifting with the PIO clock's phase; still at 150-200ns, solid at
+; 238-288ns). Only ROMH fetches are looked up. The data pins are out before the look-up's byte comes, so OUT puts it
+; on the bus at once (with the drive turned on after it, single pixels flickered under the open top border, where
+; the raster IRQ's CPU writes start the feed late). Both transceivers are on, pointing inward, for any VIC fetch first
+; (with ADDR_DIR HIGH they then drive only the Pico's pins, all inputs); only for ROMH does the data transceiver
+; turn outward.
+;
+; The look-up (vicFeed.cpp): ISR = the table's base (Y = base >> 12, shifted in during the previous feed's drive)
+; then A0-A11: the autopush hands the table's address to three chained DMA channels: A writes it to B's read
+; address (and triggers B), B copies the byte into byte 0 of a word that reads 0x0000FFbb, C copies that word
+; into the TX FIFO. The autopull (threshold 8) waits for it: OUT pins puts the byte on D0-D7 and leaves
+; OSR = 0xFF, the data-out mask (~OSR: address out, data in), so no register holds a mask. A fetch that isn't
+; ROMH neither pushes nor pulls: the base stays in the ISR.
+;
+; Timings: see the simulator's output (tools/pio_feed_sim.py; its default --addr-valid is the board's 230ns).
+; Measured on the board (!feedlat): the look-up takes 43-56ns, push to TX FIFO (3.5-4.5 PIO cycles). Up to
+; ~8 PIO cycles is safe; slower, the drive runs into the C64's half (rd_wr's access starts with the address
+; transceivers inward). There is no timeout: a look-up that never comes (a DMA bus error) leaves vic_feed waiting
+; at its OUT with the transceivers on: !feed reports the error.
+;
+; OUT pins as vic_feed (D0-D7, A0-A15). IN pins: A0 (GPIO 32), shift left, autopush 32. OUT shift right,
+; autopull at 8. Side-set (optional): _BUS_EN. Y = the table's base >> 12. MOV x, STATUS = ROMH_IRQ.
+.program vic_feed_table
+.side_set 1 opt
+.wrap_target
+	wait 1 irq FEED_IRQ                    ; ADDR_DIR is HIGH. No side-set: SM0's has _BUS_EN
+	set pins, 0b0001                   [7] ; _GAME LOW: Ultimax for the VIC's fetch. IOD_DIR HIGH.
+	mov pindirs, null             side 0 [5]  ; all of them in; the transceivers on, inward: the VIC's address comes in
+	mov x, status                 side 0   ; all ones: ROMH (FEED_STATUS_WAIT + 6 after the wait)
+	jmp !x table_no_feed          side 0
+	set pins, 0b0000              side 0   ; IOD_DIR LOW: the data transceiver points outward
+	mov pindirs, osr              side 0   ; data pins out: a stale byte (nothing else drives a ROMH fetch)...
+	in pins, 12                   side 0   ; A0-A11 under the base: the push starts the look-up
+	out pins, 8                   side 0 [3]  ; ...and the byte, straight onto the C64's bus as soon as it comes
+	in y, 20                      side 0   ; the table's base back in the ISR, for the next one
+table_no_feed:
+	mov pindirs, ~osr                      ; transceivers off (SM0's side 1); address pins out, data pins in
+	set pins, 0b0001                       ; IOD_DIR HIGH
+.wrap
+
+; ------------------------------------------------------------------------------------------------------------
+; pio1 SM0: pio_ba_monitor.pio, its flags set in pio0 ('irq prev'). Keep the two in step: the same timing (BA looked
+; at, IRQ_RW_BEGIN, IRQ_VIC_3CYCLE from the end of the first BA LOW cycle), plus STALL for addr_dir from the 4th
+; BA LOW cycle until BA is seen HIGH. 'vic' sits before .wrap_target (reached only by its JMP, it falls into top),
+; and the SM starts at top.
+.program ba_monitor_feed
+vic:
+	irq set STALL                        ; the 4th cycle on: no IRQ_RW_BEGIN, the VIC has the CPU's half too
+.wrap_target
+PUBLIC top:
+	wait 1 gpio PHI2			 [14]
+	wait 0 gpio PHI2			 [19]
+	jmp PIN BA_high
+	jmp !Y vic                           ; the VIC-II has the bus (IRQ_VIC_3CYCLE already set)
+	jmp Y--, BA_low				  [1] ; a notice cycle (Y isn't 0: always taken)
+BA_high:
+	irq prev clear IRQ_VIC_3CYCLE
+	irq clear STALL
+	set Y, 3
+PUBLIC BA_low:
+	nop                          [15]
+	irq prev set   IRQ_RW_BEGIN
+	irq prev clear IRQ_RW_BEGIN
+	jmp PIN top                          ; BA HIGH: no flag
+	irq prev set IRQ_VIC_3CYCLE          ; BA LOW: from the next cycle (the REU writes in the first notice cycle)
+.wrap
+
+; ------------------------------------------------------------------------------------------------------------
+; pio1 SM1. Side-set: ADDR_DIR. JMP pin: _ROMH.
+.program addr_dir
+.side_set 1                                ; ADDR_DIR: 1 = inward
+start:
+	wait 0 gpio PHI2              side 0   ; the VIC's half
+	set y, 0                      side 0   ; Y = 0: this is the VIC's half (else the CPU's, stolen)
+.wrap_target
+feed:
+	wait 1 gpio _BUS_EN           side 0   ; SM0 has let go of the bus
+	irq prev set FEED_IRQ         side 1 [FEED_PLA_WAIT]  ; inward; vic_feed sets Ultimax up
+	jmp pin not_romh              side 1   ; _ROMH HIGH: RAM (or nothing) answers
+	irq prev set ROMH_IRQ         side 1
+not_romh:
+	nop                           side 1 [9]  ; past vic_feed's transceiver enable
+	wait 1 gpio _BUS_EN           side 1   ; vic_feed has let go (or SM0 cut it short: still off)
+	irq prev clear ROMH_IRQ       side 0   ; outward, for the CPU's half
+	jmp y-- start                 side 0   ; that was a stolen CPU half: on to the VIC's
+	wait 1 gpio PHI2              side 0 [STOLEN_WAIT]  ; the CPU's half
+	mov y, status                 side 0   ; all ones: STALL, the VIC has this half too (sprite or badline DMA)
+	jmp !y start                  side 0
+.wrap
+
+;
+; ------------------------------------------------------------------------------------------------------------
+; pio2 SM0 (GPIO base 16; pio2 is only the passive mode's otherwise), the border text's stream: in the open
+; borders every g-access is the idle fetch at $3FFF, so one address has to give a different byte each time.
+; This watches vic_feed_table: when it feeds a fetch of $xFFF (IOD_DIR LOW in the VIC's half: data outward, so
+; ROMH) it pushes once the C64's half has begun. vicFeed.cpp's DMA D takes the push and chains E and F, which
+; copy the stream's next byte into feedTable[0x7F8-0x7FF] and [0xFF8-0xFFF], ready for the next fetch (~1us later).
+; A0-A2 and A11 aren't compared: in the display state (80 columns with badlines) the fetches are character $FF's at
+; $37F8 or $3FF8 (the upper or lower case set's character base) + the line in the row. IN pins: A0-A10 (in base
+; 32). JMP pin: PHI2. Y = 0xFF (A3-A10). OUT shift right, no autopull.
+.program vic_idle_watch
+.wrap_target
+	wait 0 gpio PHI2                ; the VIC's half
+	wait 1 gpio IOD_DIR             ; (after a CPU write it can still be LOW for a moment)
+	wait 0 gpio IOD_DIR             ; vic_feed_table feeds this fetch (or the CPU writes: PHI2 HIGH)
+	jmp pin idle_next
+	mov isr, null
+	in pins, 11                     ; A0-A10, still the VIC's (vic_feed_table sampled a few cycles before)
+	mov osr, isr
+	out null, 3                     ; not A0-A2
+	out x, 8                        ; A3-A10
+	jmp x!=y idle_next
+	wait 1 gpio PHI2                ; the feed is over: the next byte can go in
+	push noblock
+idle_next:
+	wait 1 gpio PHI2
+.wrap
+
+% c-sdk {
+
+#include "hardware/pio.h"
+
+// vic_feed (the constant byte; vicFeed.cpp now loads vic_feed_table instead): pio0 SM1, Y = the byte.
+// The other two are called by vicFeedBoot() (vicFeed.cpp), which starts the four state machines together:
+// pio1 (GPIO base 0) ba_monitor_feed and addr_dir. Called with the bus owned: ADDR_DIR is handed from the SIO to pio1.
+static inline void vic_feed_program_init(PIO p0, uint sm, uint offset, float clkdiv, uint8_t byte) {
+	pio_sm_config c = vic_feed_program_get_default_config(offset);
+	sm_config_set_out_pins(&c, 24, 24);            // D0-D7, A0-A15 (MOV PINS / PINDIRS)
+	sm_config_set_set_pins(&c, 20, 4);             // IOD_DIR .. _GAME
+	sm_config_set_sideset_pins(&c, 18);            // _BUS_EN
+	sm_config_set_mov_status(&c, STATUS_IRQ_SET, ROMH_IRQ);
+	sm_config_set_out_shift(&c, true, false, 32);
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p0, sm, offset, &c);
+	pio_sm_put_blocking(p0, sm, byte);              // Y: the byte
+	pio_sm_exec(p0, sm, pio_encode_pull(false, true));
+	pio_sm_exec(p0, sm, pio_encode_mov(pio_y, pio_osr));
+	pio_sm_put_blocking(p0, sm, 0x00FFFF00u);       // OSR: the pindirs mask
+	pio_sm_exec(p0, sm, pio_encode_pull(false, true));
+}
+
+// vic_feed_table: as vic_feed, plus the address pins as IN pins and the autopush/autopull. vicFeed.cpp sets Y,
+// ISR and OSR (vicFeedTableRegs()) before it starts it.
+static inline void vic_feed_table_program_init(PIO p0, uint sm, uint offset, float clkdiv) {
+	pio_sm_config c = vic_feed_table_program_get_default_config(offset);
+	sm_config_set_out_pins(&c, 24, 24);            // D0-D7, A0-A15 (OUT pins, MOV PINS / PINDIRS)
+	sm_config_set_in_pin_base(&c, 32);             // A0
+	sm_config_set_set_pins(&c, 20, 4);             // IOD_DIR .. _GAME
+	sm_config_set_sideset_pins(&c, 18);            // _BUS_EN
+	sm_config_set_mov_status(&c, STATUS_IRQ_SET, ROMH_IRQ);
+	sm_config_set_in_shift(&c, false, true, 32);   // left: base << 12 | A0-A11, pushed at 32 bits
+	sm_config_set_out_shift(&c, true, true, 8);    // right: the byte, then OSR = 0xFF (the pindirs mask)
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p0, sm, offset, &c);
+}
+
+static inline void ba_monitor_feed_program_init(PIO p1, uint sm, uint offset, float clkdiv) {
+	pio_sm_config c = ba_monitor_feed_program_get_default_config(offset);
+	sm_config_set_jmp_pin(&c, 17);                 // BA
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p1, sm, offset + ba_monitor_feed_offset_top, &c);
+	pio_sm_exec(p1, sm, pio_encode_set(pio_y, 3));  // the VIC-II's 3 notice cycles (BA_high: sets it too)
+}
+
+static inline void addr_dir_program_init(PIO p1, uint sm, uint offset, float clkdiv) {
+	pio_sm_config c = addr_dir_program_get_default_config(offset);
+	sm_config_set_sideset_pins(&c, 1);             // ADDR_DIR
+	sm_config_set_jmp_pin(&c, 5);                  // _ROMH
+	sm_config_set_mov_status(&c, STATUS_IRQ_SET, STALL);  // the VIC has the CPU's half
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p1, sm, offset, &c);
+	pio_sm_set_pins_with_mask64(p1, sm, 0, 1ull << 1);     // outward, as SIO had it with the bus owned
+	pio_sm_set_pindirs_with_mask64(p1, sm, 1ull << 1, 1ull << 1);
+	pio_gpio_init(p1, 1);                          // the pad keeps its 12mA (initCommonPins())
+}
+static inline void vic_idle_watch_program_init(PIO p2, uint sm, uint offset, float clkdiv) {
+	pio_sm_config c = vic_idle_watch_program_get_default_config(offset);
+	sm_config_set_in_pin_base(&c, 32);             // A0
+	sm_config_set_jmp_pin(&c, 16);                 // PHI2
+	sm_config_set_in_shift(&c, false, false, 32);  // left, no autopush
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p2, sm, offset, &c);
+}
+%}
+
+; ------------------------------------------------------------------------------------------------------------
+; pio2 SM1 (GPIO base 16): the cycle in the raster line, for writes at an exact cycle (the side borders). Each
+; cycle, as PHI2 rises (the CPU's half), it pushes X = 63 - the cycle (62 in cycle 1 .. 0 in cycle 63); DMA copies
+; it to a word in RAM for good, so core 0 can see the cycle it is in. OSR = 62 (the reload after cycle 63).
+; In step with the VIC by the badlines: BA LOW 32 cycles in a row is only a badline's (cycles 12-54; sprite DMA
+; is at most 19), so that cycle is 12 + 31 = 43: X = 63 - 43 = SYNC_X (patched from vicFeed.cpp to calibrate).
+; Y counts the BA LOW cycles down; once it has synced it wraps past 0 and doesn't again until BA is HIGH.
+.program vic_cycle
+.define public CYCLE_SYNC_X 20
+.wrap_target
+	wait 1 gpio 16                  ; PHI2 HIGH: the next cycle
+	jmp x-- counted
+	mov x, osr                      ; after cycle 63: cycle 1
+	irq set 4                       ; (vic_line's start)
+counted:
+	mov isr, x
+	push noblock
+	jmp pin ba_high                 ; (jmp pin: BA, GPIO 17)
+	jmp y-- cycle_end
+public sync:
+	set x, CYCLE_SYNC_X
+ba_high:
+	set y, 31
+cycle_end:
+	nop [31]                        ; PHI2 not looked at for ~475ns: the VIC's sprite fetches in the CPU's half
+	wait 0 gpio 16                  ; (PHI2 HIGH) put glitches on it, counted as cycles (the counter ran ahead)
+.wrap
+
+% c-sdk {
+static inline void vic_cycle_program_init(PIO p2, uint sm, uint offset, float clkdiv) {
+	pio_sm_config c = vic_cycle_program_get_default_config(offset);
+	sm_config_set_jmp_pin(&c, 17);                 // BA
+	sm_config_set_in_shift(&c, false, false, 32);
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p2, sm, offset, &c);
+	pio_sm_put(p2, sm, 62);
+	pio_sm_exec(p2, sm, pio_encode_pull(false, false));
+	pio_sm_exec(p2, sm, pio_encode_set(pio_y, 31));
+}
+%}
+
+; ------------------------------------------------------------------------------------------------------------
+; pio2 SM2: a push at about cycle 44 of every line (!w80 on: DMA turns it into copperDue and the boundary check,
+; so core 0 does the line's writes with no help from core 1). vic_cycle raises IRQ 4 as each line's cycle 1
+; starts; from there a fixed delay (OSR + 1 loops of 32 PIO cycles, set from the PIO clock), then 1 is pushed.
+.program vic_line
+.wrap_target
+	wait 1 irq 4                    ; cycle 1 (cleared by the wait)
+	mov x, osr
+delay:
+	jmp x-- delay [31]
+	in x, 1                         ; X is all ones now: ISR = 1
+	push noblock
+.wrap
+
+% c-sdk {
+static inline void vic_line_program_init(PIO p2, uint sm, uint offset, float clkdiv, uint32_t loops) {
+	pio_sm_config c = vic_line_program_get_default_config(offset);
+	sm_config_set_in_shift(&c, false, false, 32);   // left: 'in x, 1' makes ISR 1
+	sm_config_set_clkdiv(&c, clkdiv);
+	pio_sm_init(p2, sm, offset, &c);
+	pio_sm_put(p2, sm, loops);
+	pio_sm_exec(p2, sm, pio_encode_pull(false, false));
+}
+%}

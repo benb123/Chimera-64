@@ -13,6 +13,10 @@ Chimera-64 uses, or learned from, the work of these people. Thank you!
 
 The compiler's own libraries (GCC and newlib) are in the finished firmware file too, under their licences.
 
+The 80 columns' graphics characters are scaled down from the shapes of the C64's own (`src/font5x8.h`). Those are Commodore's design. The letters are ours.
+
+In the source but not in the firmware: `src/wifi/wifi.c` and `src/lwipopts.h`, from Raspberry Pi's Pico examples (BSD 3-clause).
+
 ## Learned from
 
 - **VICE's source and documentation:** how several cartridges, the REU and the SuperCPU behave.

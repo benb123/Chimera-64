@@ -1,0 +1,127 @@
+{
+ "drums": [
+  {
+   "signature": "80/090F",
+   "check": null,
+   "values": null,
+   "drum": "kick",
+   "note": 36,
+   "by_pitch": null,
+   "layered": true,
+   "notes": 986,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "10/0F07",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "layered": false,
+   "notes": 753,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0A89",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "layered": true,
+   "notes": 406,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0A0A",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "by_start": {
+    "07BF": 49,
+    "1D43": 49,
+    "0CFD": 49,
+    "697F": 55
+   },
+   "with_beat": true,
+   "layered": false,
+   "notes": 245,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0C0C",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "with_beat": true,
+   "layered": false,
+   "notes": 224,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0F0A",
+   "check": null,
+   "values": null,
+   "drum": "snare",
+   "note": 38,
+   "by_pitch": null,
+   "with_beat": true,
+   "layered": false,
+   "notes": 40,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/2D6D",
+   "check": null,
+   "values": null,
+   "drum": "closed hi-hat",
+   "note": 42,
+   "by_pitch": null,
+   "with_beat": true,
+   "layered": true,
+   "notes": 31,
+   "wrong": 0,
+   "review": true
+  },
+  {
+   "signature": "80/0F0F",
+   "check": null,
+   "values": null,
+   "drum": "kick",
+   "note": 36,
+   "by_pitch": null,
+   "with_beat": true,
+   "layered": true,
+   "notes": 15,
+   "wrong": 0,
+   "review": true
+  }
+ ],
+ "volume": [],
+ "noisy_attack": [],
+ "fingerprint": [
+  "0086A676", "019A0D97", "03DD2E50", "0DB11422", "0F6335FC", "1290BA9D", "12B556F1", "12F2FA4C", "13686653", "15A4D320",
+  "1949A088", "1CCA1D6F", "1F7AB156", "2100FC50", "21039806", "25095DB2", "29D6E9D5", "2AF2A7CD", "2B0C9EA6", "2D714DAC",
+  "2DA84B58", "32D4F45C", "38485E95", "3A4FF37C", "3BF4E101", "3D0EDA76", "3D980308", "3E11214D", "3E871293", "448A9323",
+  "469B06CF", "481C82A6", "4A0359A9", "4B053333", "4C9CCB34", "4E309080", "5266EE2E", "535CB954", "55A92D83", "55AA6BE2",
+  "57103E2E", "57A5192C", "58620AF8", "58B63F2E", "5BE6457E", "5C128A14", "615AD6DC", "624855B6", "63E7E775", "68A896EF",
+  "699BFE1F", "69AF683A", "69C1474D", "6B75C93E", "6BEA6269", "70358C02", "72805752", "74B25BEB", "750FC811", "7543911E",
+  "7927E1DB", "7A3287D2", "7A683DE2", "7E73571A", "80F1B7B4", "854C5903", "8585BE0C", "858DBC8E", "8640FE47", "864FC941",
+  "88CDD480", "8ACE6DE1", "8D245E42", "906B033D", "93C2C1D6", "946A466B", "946D2ADC", "9842713F", "98779E4F", "98F590B7",
+  "99A1A078", "9C06B9B3", "A3299F85", "AC2DE6AB", "AD0CBB98", "AF64417D", "B21D50BE", "B2892892", "B6746B5C", "B716ECCF",
+  "B7177F66", "BE0E40F7", "BEB7AE65", "BF1A0227", "BFF7F1A4", "C3074CF3", "C531F438", "CBFAEC1F", "CD8C0287", "D186DFD3",
+  "D5BF7415", "D647B8C1", "D767CBA4", "D7AAEE45", "D82A093E", "DB388762", "DB612864", "DDFB676D", "DF9D0EA0", "E87648C5",
+  "EC257636", "EC715DD1", "ED4D9271", "EE7DAADD", "F056BBBB", "F2F9472E", "F9A01A25", "FA27052C", "FD0C59AC", "FEB0974A"
+ ]
+}

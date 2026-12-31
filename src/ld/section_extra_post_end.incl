@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Chimera-64: the SID drums' maps (midi/sidMapsData.S) in the firmware's ELF and UF2, at the place in flash that they have
+   anyway: SIDMAPS_FLASH_OFFSET (romConfig.h), after the ROM library. An address of its own, so nothing else moves, and
+   __flash_binary_end stays the end of the code. tools/midicheck.py compares the address. */
+SECTIONS
+{
+    .sidmaps 0x10AC5000 : {
+        KEEP(*(.sidmaps))
+    } > FLASH
+    ASSERT(SIZEOF(.sidmaps) > 32, "no SID drum maps: midi/sidMapsData.S")
+}

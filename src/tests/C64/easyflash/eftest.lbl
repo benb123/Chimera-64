@@ -1,0 +1,3 @@
+al 00803C .__MAIN_LOAD__
+al 00C000 .__MAIN_RUN__
+al 00059A .__MAIN_SIZE__
