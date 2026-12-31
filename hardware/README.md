@@ -28,7 +28,7 @@ Upload the zip file from [gerbers/](gerbers/) to a PCB manufacturer, and choose:
 
 | Part | Quantity | What |
 |---|---|---|
-| U2 | 1 | WeAct Studio RP2350B core board (16MB flash) |
+| U2 | 1 | WeAct Studio RP2350B core board (16MB flash). WeAct Studio sells it on AliExpress; [their page about it](https://github.com/WeActStudio/WeActStudio.RP2350BCoreBoard) shows what it looks like |
 | on U2 | 1 | 8MB PSRAM chip, 3.3V, SOIC-8: APS6404L-3SQR. It goes in the empty place on the back of the module, which is sold without it |
 | U1, U3 | 2 | SN74HCT245N, DIP-20 |
 | U4 | 1 | SN74LVC245AN, DIP-20. **Not an HCT or LS type:** it protects inputs that can't take 5V |
@@ -45,17 +45,23 @@ Upload the zip file from [gerbers/](gerbers/) to a PCB manufacturer, and choose:
 
 ## Building it
 
-Some parts sit on the bottom, right under others, so the order matters:
+Parts go on both sides, and some cover the solder joints of others, so the order matters:
 
 1. **The memory chip,** on the back of the module, with pin 1 (the dot) where the module marks it. It can't be reached once the module is on the board.
-2. **Bottom of the board:** R1, R2, R3, C1 - C4, D1, J2 and J3. Solder them from the top and cut the wires short: the module and the sockets go over them.
+2. **The four 0.1uF capacitors, C1 - C4,** on the bottom. Do these first: the sockets for the chips go on the opposite side, right over the joints of C1, C2 and C3, and the module goes over C4's. Solder them from the top and cut the wires short. They go in either way round.
+3. **The rest of the bottom:** R1, R2, R3, D1, J2 and J3, also soldered from the top and cut short.
    - **D1:** the end with the stripe goes in the square hole, marked **K**. The diode is longer than the space between its holes, so stand it on end.
-3. **Top:** the three sockets, with their notches as printed, then J1.
-4. **C5 and C6.** The board has no + marks. Hold it with the top facing you and the gold contacts at the bottom:
-   - **C6** (near J1): **+ is the left hole**.
-   - **C5** (above U4): **+ is the lower hole**, nearer the contacts.
-5. **The module (U2)** last, components up, with its USB-C socket at the edge away from the gold contacts.
-6. **Put the chips in,** with their notches as printed. The 74LVC245 goes in U4, on the left.
+4. **Top:** the three sockets, with their notches as printed, then J1.
+5. **C5 and C6.** These two must go in the right way round, and **the board doesn't mark which side is which**. The stripe on the capacitor is the negative (-), and the longer wire is the positive (+). Hold the board with the top facing you and the gold contacts at the bottom:
+
+   | | Positive (+), longer wire | Negative (-), striped side |
+   |---|---|---|
+   | **C6** (near J1) | Left hole | **Right hole** |
+   | **C5** (above U4) | Lower hole, nearer the contacts | **Upper hole**, nearer J1 |
+
+   Not sure? Check with a meter before you solder: both negative holes are connected to GND (J1 pin 8).
+6. **The module (U2),** components up, with its USB-C socket at the edge away from the gold contacts. **Its header pins must stand up straight,** or the module won't sit flat. On each strip, solder only one or two pins first. Check that it is straight and flat, and if not, melt those joints again and move it. Then solder the rest.
+7. **Put the chips in,** with their notches as printed. The 74LVC245 goes in U4, on the left.
 
 Before the first power on, check with a meter that 5V, 3V3 and GND on J1 aren't connected to each other.
 
