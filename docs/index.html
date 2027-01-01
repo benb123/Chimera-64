@@ -310,7 +310,7 @@ const Menu = (() => {
     function addChildren(i) {
       if (i === I_MIDI) {
         add('HEADING', i, 0);
-        for (let n = 0; n < 3; n++) add('PORT', i, n);
+        for (let n = 0; n < PORTS.length; n++) add('PORT', i, n);
         for (let n = 0; n < 3; n++) add('PORT_NOTE', i, n);
         add('HEADING', i, 1);
         for (let n = 1; n < MIDI_COUNT; n++) add('CHOICE', i, n);
