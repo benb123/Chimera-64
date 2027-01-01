@@ -27,6 +27,7 @@ enum MidiPort : uint8_t {
   MIDI_PORT_OFF = 0,
   MIDI_PORT_SERIAL,                        // the UART header: 5-pin DIN plugs, with a MIDI circuit; or a modem
   MIDI_PORT_USB,                           // USB-C to a computer: a USB MIDI device (midiUsb.h)
+  MIDI_PORT_HOST,                          // USB-C to keyboards and synths: the board is the USB host (usbHost.h)
   MIDI_PORT_COUNT
 };
 

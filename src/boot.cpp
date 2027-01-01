@@ -13,12 +13,14 @@
 #include "vicFeed.h"
 #include "diag.h"
 #include "midi/midi.h"
+#include "midi/midiUsb.h"
 #include "hardware/structs/powman.h"
 
 extern void runEmulatorCore();  // emulator.cpp
 
 extern void detectCartsExRomAndGameModes();
 extern bool charROMValid();
+extern void scanKeyMatrix(uint8_t matrix[8]);   // main_active.cpp
 
 // VIC-II border codes during boot. Only write with the bus owned and XIP timing set.
 enum class BootColour : uint8_t {
@@ -41,6 +43,12 @@ static __attribute__((section(".flashdata.bootBorder"), noinline, long_call))
 void bootBorder(BootColour colour) {
   writeIOByte(0xD020, static_cast<uint8_t>(colour));
   waitWriteCompleted();
+  // F1 held: Chimera-64 is off for this boot, and core 0 answers USB (main()), not core 1
+  if (colour == BootColour::Settings) {
+    uint8_t keys[8];
+    scanKeyMatrix(keys);
+    if (keys[0] & 0x10) midiUsbJoin();
+  }
 }
 
 // main()'s stdio_init_all(), wrapped by the linker (CMakeLists.txt) so that main() keeps its size: the clock and the

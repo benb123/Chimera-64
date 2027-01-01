@@ -60,6 +60,14 @@ SECTIONS
         *pico6510.dir/optionsPage.cpp.o(.text* .rodata*)
         *pico6510.dir/vicFeed.cpp.o(.vicfeed_late*)   /* (after its hot code, which mustn't move) */
         *pico6510.dir/chimeraVt.cpp.o(.rodata*)
+        /* The ESP-01's firmware installer (esp/espInstall.cpp) */
+        *pico6510.dir/esp/espInstall.cpp.o(.text* .rodata*)
+        /* The USB MIDI host (midi/usbHost.c), TinyUSB's interrupt code with it. Copied to SRAM too (midiUsb.cpp hostCopy()) */
+        . = ALIGN(8);
+        __usbhost_code_start__ = .;
+        *usbHost.c.o(.text* .time_critical* .rodata*)
+        . = ALIGN(8);
+        __usbhost_code_end__ = .;
         /* SDK code only vicFeed.cpp uses (linking it into SRAM would move the code after it) */
         *pio.c.o(.text.pio_can_add_program .text.pio_remove_program)
         *stdio.c.o(.text.stdout_serialize_begin .text.stdout_serialize_end)   /* w80UartOut() */

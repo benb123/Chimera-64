@@ -6,6 +6,7 @@ with MIDI on the serial port isn't the console's.
   miditest.py                                 6510 at 1MHz: the interfaces miditest.prg knows
   miditest.py passport:65816:20 maplin:6510:1 the given INTERFACE:CPU:SPEED (speed: 1 20 48 64)
   miditest.py passport:6510:1:usb             the same on the USB-C port, connected to this Mac: it sends all back
+  miditest.py passport:6510:1:host            the board as the USB host, a Pico with src/tests/usbmidiecho on its USB-C port
 
 For each: the interface goes into the saved settings (their flash sector, by SWD), a reset, READY, the program into the C64's
 RAM, the UART's own loopback on (TX to RX inside the chip: nothing needs connecting, but the TX pin still sends), RUN.
@@ -26,7 +27,7 @@ import subprocess  # noqa: E402
 ELF = os.path.join(HERE, '../src/build/pico6510.elf')
 PRG = os.path.join(HERE, '../src/tests/C64/midi/miditest.prg')
 SETTINGS = 0x100FF000
-CRC_AT, MIDI_AT, PORT_AT, TURBO_AT = 68, 60, 61, 36     # settings.h: ChimeraSettings
+CRC_AT, MIDI_AT, PORT_AT, TURBO_AT, COL80_AT = 68, 60, 61, 36, 38     # settings.h: ChimeraSettings
 NAMES = ['off', 'sequential', 'passport', 'datel', 'namesoft', 'maplin', 'moog', 'kerberos', 'siddrums', 'swiftlink']
 FOUND = {'sequential': 1, 'namesoft': 1, 'kerberos': 1, 'passport': 2, 'datel': 3, 'maplin': 4}
 SPEEDS = {'1': 0, '20': 2, '48': 9, '64': 10}
@@ -86,8 +87,9 @@ def run(ram, base, name, cpu, speed, port='serial'):
     s = bytearray(base)
     s[6], s[7] = {'6510': 2, '65816': 3}[cpu], SPEEDS[speed]
     s[MIDI_AT] = NAMES.index(name)
-    s[PORT_AT] = {'serial': 1, 'usb': 2}[port]
+    s[PORT_AT] = {'serial': 1, 'usb': 2, 'host': 3}[port]
     s[TURBO_AT] = 0                                       # turbo control off: the speed set, always
+    s[COL80_AT] = 0                                       # 40 columns: screen_ready() looks at $0400
     s[CRC_AT:CRC_AT + 4] = struct.pack('<I', zlib.crc32(bytes(s[:CRC_AT])))
     settings_write(bytes(s))
     end = time.time() + 40
@@ -110,7 +112,7 @@ def run(ram, base, name, cpu, speed, port='serial'):
             mac = usbmidi.Port(got=lambda data: mac.send(data))
         except OSError as e:
             return False, str(e)
-    else:
+    elif port == 'serial':
         ocd('mww 0x%08x 0x80' % UART_CR_SET)
     write(ram + 0x277, b'RUN\r')
     write(ram + 0xC6, b'\x04')

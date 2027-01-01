@@ -11,6 +11,16 @@
 #include "class/cdc/cdc.h"
 #include "device/usbd_pvt.h"
 #include "midi/midiUsb.h"
+#include "midi/usbHost.h"
+#include <reent.h>
+// The C library's, which stdio has already. Weak: an ordinary reference makes the linker take the library's files in
+// another order, and that moves memcpy() and others in the frozen SRAM layout
+extern "C" __attribute__((weak)) void* _malloc_r(struct _reent*, size_t);
+extern "C" __attribute__((weak)) void _free_r(struct _reent*, void*);
+#include "interface/busAccess.h"
+#include "util/logging.h"
+#include "vicFeed.h"
+#include "sidCapture.h"
 
 enum { ITF_CDC = 0, ITF_RESET = 2, ITF_MIDI = 3, ITF_COUNT = 5,
        ITF_SERIAL = 3 };                    // (in MIDI's place: two interfaces as well)
@@ -125,11 +135,19 @@ static bool drvXfer(uint8_t, uint8_t ep, xfer_result_t result, uint32_t bytes) {
   return true;
 }
 
+template <typename F> static inline F hostCode(const MidiPortState* p, F f) { return (F)((uintptr_t)f + p->hostMoved); }
+
 // Both directions on: the waiting packets to the computer, and its next ones once there is room for a full transfer.
 void midiUsbPump(void*) {
   MidiPortState* const p = midiPortState();
   if (!p || !p->usb) return;
   p->kicked = 0;
+  if (p->host) {
+    const uint32_t was = p->tail;
+    p->tail = hostCode(p, &usbHostPump)(p->queue, MIDI_USB_QUEUE, was, p->head);
+    if (hostCode(p, &usbHostListens)()) p->packetsOut = p->packetsOut + (p->tail - was);
+    return;
+  }
   if (!tud_mounted()) { p->tail = p->head; return; }  // no computer: nothing is kept for later
   if (!p->sending && p->tail != p->head) {
     __dmb();
@@ -255,3 +273,88 @@ void midiUsbEarly(UsbKind kind) {
 void midiUsbReconnect() {
   if (dropOff(50000)) hw_set_bits(&usb_hw->sie_ctrl, USB_SIE_CTRL_PULLUP_EN_BITS);
 }
+
+// ---- the board as the USB host (usbHost.h) ----
+extern volatile uint32_t core1Heartbeat;    // emulator.cpp
+extern "C" uint32_t __usbhost_start__[], __usbhost_end__[], __HeapLimit;   // ld/section_extra_post_end.incl
+
+// The host's variables are in the last 2KB before the heap's limit: taken from the heap, for good. False: something has them
+static bool hostMemory() {
+  if (!_malloc_r || !_free_r) return false;
+  char* const first = (char*)_malloc_r(_impure_ptr, 8);      // (malloc() itself would be new in the frozen SRAM layout)
+  if (!first) return false;
+  const size_t n = (size_t)((char*)&__HeapLimit - first) - 32u;                        // from there to (nearly) the end
+  char* const all = (char*)_malloc_r(_impure_ptr, n);
+  _free_r(_impure_ptr, first);
+  return all && all <= (char*)__usbhost_start__ && all + n >= (char*)__usbhost_end__;
+}
+// Its code runs every millisecond and is as big as the XIP cache: from flash, it put the 80 columns' line jobs out of the cache
+// (76 late in 30s, the 6510 at 1MHz; tools/midi80.py +host). So it runs from SRAM, where the SID drums have their memory: with
+// them (40 columns only) it stays in flash. All its addresses are whole words (-mlong-calls): those of itself change by as much
+// as it moves. tools/midicheck.py checks that no other word looks like one.
+#define HOST_CODE_OFFSET 0x4000u            // in cartSram
+extern "C" const uint32_t __usbhost_code_start__[], __usbhost_code_end__[];   // ld/section_copy_to_ram_rodata.incl
+static void hostCopy(MidiPortState* p) {
+  const uint32_t from = (uint32_t)(uintptr_t)__usbhost_code_start__, size = (uint32_t)(uintptr_t)__usbhost_code_end__ - from;
+  if (midiCurrent() == MIDI_SID_DRUMS || HOST_CODE_OFFSET + size > MIDI_STATE_OFFSET) return;
+  uint32_t* const to = (uint32_t*)(cartSram + HOST_CODE_OFFSET);
+  const uint32_t moved = (uint32_t)(uintptr_t)to - from;
+  for (uint32_t i = 0; i < size / 4u; i++) {
+    const uint32_t w = __usbhost_code_start__[i];
+    to[i] = w - from < size ? w + moved : w;
+  }
+  __dsb();
+  __isb();
+  p->hostMoved = moved;
+}
+void midiHostStart() {
+  MidiPortState* const p = midiPortState();
+  if (!p || !p->host) return;
+  ensureSysTickRunning();                   // before core1_entry()'s: usbHostDelay() waits by it, and so does a LOG (w80UartWait())
+  if (!hostMemory()) { p->host = p->usb = 0; LOG("USB MIDI: no memory for it\n"); return; }
+  dcd_event_t gone;                         // the console's part: nobody is there any more
+  memset(&gone, 0, sizeof gone);
+  gone.event_id = DCD_EVENT_UNPLUGGED;
+  dcd_event_handler(&gone, false);
+  hostCopy(p);
+  hostCode(p, &usbHostStart)();
+  kick(p);
+}
+
+void usbHostKick() {
+  MidiPortState* const p = midiPortState();
+  if (!p || p->kicked) return;
+  p->kicked = 1;
+  p->kickedAt = timer1_hw->timerawl;
+  dcd_event_handler(&p->kick, true);
+}
+// A device takes up to half a second to be set up, in waits of 10-450ms. Core 1's loop has work at every cycle (emulator.cpp
+// core1_entry(); as vicFeed.cpp's w80UartWait())
+void usbHostDelay(uint32_t ms) {
+  for (const uint32_t since = timer_hw->timerawl; timer_hw->timerawl - since < ms * 1000u; ) {
+    core1Heartbeat = core1Heartbeat + 1u;
+    if (!copperOn && !sidOn) continue;
+    waitPHI2High();
+    sleepUntilNsSince(getSysTick(), 200);
+    waitPHI2Low();
+    sleepUntilNsSince(getSysTick(), 440);
+    if (sidOn) sidDrainRam();
+    if (copperOn) copperCycle();
+  }
+}
+uint32_t usbHostRoom() { return midiRingFree(); }
+void usbHostReceived(const uint8_t* d, uint32_t bytes) {
+  MidiPortState* const p = midiPortState();
+  if (!p) return;
+  for (uint32_t i = 0; i + 4u <= bytes; i += 4) {
+    const uint n = packetBytes(d[i]);
+    for (uint k = 0; k < n; k++) midiInjectByte(d[i + 1u + k]);
+    if (n) p->packetsIn = p->packetsIn + 1u;
+  }
+}
+void usbHostDevice(bool there, uint32_t address, uint32_t vid, uint32_t pid, bool keys, bool synth) {
+  if (there) LOG("USB MIDI: device %lu connected (%04lx:%04lx)%s%s\n", (unsigned long)address, (unsigned long)vid, (unsigned long)pid,
+                 keys ? ", plays the C64" : "", synth ? ", is played by it" : "");
+  else LOG("USB MIDI: device %lu gone\n", (unsigned long)address);
+}
+void usbHostFault(const char*) {}           // (counted: !midi shows it)

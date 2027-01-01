@@ -186,7 +186,9 @@ start:
 feed:
 	wait 1 gpio _BUS_EN           side 0   ; SM0 has let go of the bus
 	irq prev set FEED_IRQ         side 1 [FEED_PLA_WAIT]  ; inward; vic_feed sets Ultimax up
-	jmp pin not_romh              side 1   ; _ROMH HIGH: RAM (or nothing) answers
+	nop                           side 1   ; not 'jmp pin not_romh': on Rev 19, the first board with _ROMH wired, it goes
+	                                       ; LOW after this look, and nothing was fed (80 columns blank). So every VIC
+	                                       ; fetch counts as ROMH's, as on the boards before, where the pin read LOW.
 	irq prev set ROMH_IRQ         side 1
 not_romh:
 	nop                           side 1 [9]  ; past vic_feed's transceiver enable

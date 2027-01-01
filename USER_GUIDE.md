@@ -92,7 +92,7 @@ to where you were.
 | **80 COLUMNS** | Off or On. Open it to choose the colours of the text, the background and the border too, with a small screen that shows them, and whether text shows in one colour or in all the colours programs print it in |
 | **SID JINGLE** | The tune at power on, and the menu's own sounds: Off, 25%, 50%, 75% or 100% of their volume. The menu's sounds follow at once, the tune from the next start |
 | **DRUM CHECK** | Off, or its volume, 25% to 100%: with MIDI's **SID drums**, a short drum fill over MIDI when the board starts |
-| **MIDI** | Off, DIN (the serial header) or USB (the USB-C port to a computer), and the MIDI cartridge to act as (see [MIDI](#midi)) |
+| **MIDI** | Off, DIN (the serial header) or USB (the USB-C port: a computer, or USB keyboards and synths), and the MIDI cartridge to act as (see [MIDI](#midi)) |
 
 | Key | Action |
 |---|---|
@@ -150,9 +150,22 @@ The board can act as a C64 MIDI cartridge. On **MIDI** in the boot menu, **CRSR 
 | **Off** | Nothing | |
 | **Serial (RX/TX pins)** | Synths and keyboards with 5-pin DIN plugs, on the board's serial header (J2: TX is MIDI OUT, RX is MIDI IN) | A MIDI circuit (below) |
 | **USB-C to computer** | A Mac or PC, which sees a MIDI port named **Chimera-64** | A USB cable that carries data |
+| **USB-C MIDI (keyboards, synths)** | USB MIDI keyboards, synths and drum machines, with no computer | A **powered** USB hub with a USB-C plug, or a hub and a USB-C adapter (below) |
 
-With USB-C, choose **Chimera-64** as the MIDI input or output in your music program. GarageBand listens to every MIDI
+**USB-C to computer:** choose **Chimera-64** as the MIDI input or output in your music program. GarageBand listens to every MIDI
 input by itself: select a software instrument track and play. The console stays on the same cable.
+
+**USB-C MIDI (keyboards, synths):** play a C64 music program from a USB keyboard, and let it play USB synths.
+
+- **Use a powered hub,** one with its own power supply. The C64 can't power your instruments. Connect the hub to the board's
+  USB-C socket, and the keyboards and synths to the hub. If the hub has an ordinary USB-A plug, add an adapter with a USB-C
+  plug and a USB-A socket (often sold as "OTG").
+- Up to 4 instruments at once. What they play all goes to the C64, and what the C64 plays goes to all of them. They can be
+  plugged in and out while it runs.
+- They must be standard ("class compliant") USB MIDI devices: the kind that needs no driver on a computer.
+- There is no console on USB-C then, and no computer or modem.
+- It is new: tested with a Raspberry Pi Pico 2 acting as a USB MIDI instrument, not yet with a hub or a bought keyboard. Please
+  [tell us](https://github.com/benb123/Chimera-64/issues) what works.
 
 **The cartridge** is the one your C64 program was written for:
 
@@ -170,11 +183,11 @@ input by itself: select a software instrument track and play. The console stays 
 If a program lets you choose its interface, pick the same one in both places. Sequential, Passport and Datel are the
 most widely supported.
 
-**SID drums** sends the drums of the music that is playing as MIDI notes on channel 10, on either port. It knows seven
+**SID drums** sends the drums of the music that is playing as MIDI notes on channel 10, on any of the ports. It knows seven
 tunes so far: Arkanoid, Armalyte, Commando, Monty on the Run, Turbo Outrun, Wizball and Zoids. It finds the tune by itself within a second or
 so of the music starting; other music sends nothing. The SID still plays its own drums too. In GarageBand, select a
 **drum kit** track first, as it plays whichever track is selected. About 2 seconds after the
-board starts, or after the computer connects, it plays toms with a bass drum, ending in a crash, so you can hear that all is connected. The
+board starts, or after the computer or synth connects, it plays toms with a bass drum, ending in a crash, so you can hear that all is connected. The
 C64's RESET button doesn't repeat it. **DRUM CHECK** in the boot menu sets its volume, or turns it off. Wizball's title music has no drums; they are in the high score music.
 
 **Unknown tunes** (off at first) lets it try music it doesn't know: it works out which sounds are drums while the music
@@ -215,11 +228,12 @@ input, and a driver on the output. Don't connect a MIDI cable, or anything at 5V
 - Not with Final Cartridge III, EasyFlash or Simons' BASIC: the cartridge wins and MIDI stays off.
 - With the port on SERIAL, the serial header is no longer a console. The USB console still works.
 - SID drums are off with the 80 columns on.
-- USB-C keeps to MIDI's normal speed (31250 baud), as the C64's programs expect.
+- Both USB-C ports keep to MIDI's normal speed (31250 baud), as the C64's programs expect.
+- One port at a time: a modem on the serial header and MIDI on USB-C don't go together.
 - The cartridges' extra sockets (tape and drum sync, clock in, footswitch) aren't there.
 
 From the console, `!midi` shows the port, the interface and its byte counts, `!midi list` the names, `!midi NAME` and
-`!midi port off|serial|usb` then `!save` set them, and `!midi out 90 3C 40` sends those bytes. `src/tests/C64/midi/miditest.prg` tests it from the C64;
+`!midi port off|serial|usb|host` then `!save` set them, and `!midi out 90 3C 40` sends those bytes. `src/tests/C64/midi/miditest.prg` tests it from the C64;
 with TX and RX joined (and nothing else on them), or `tools/usbmidi.py echo` on a Mac, it also tests receiving.
 
 ### SwiftLink (a modem's serial port)
@@ -231,8 +245,8 @@ of the MIDI cartridges: one at a time. Virtual CPUs only. On the console: `!midi
 
 In the terminal program: SwiftLink at `$DE00`, NMI, up to 38400 baud.
 
-**Serial (RX/TX pins): a modem on the board, no computer needed.** For a WiFi modem such as an ESP-01 with
-[ESP-HushWiFi](https://github.com/benb123/ESP-HushWifi):
+**Serial (RX/TX pins): a modem on the board, no computer needed.** **An ESP-01 needs only six wires,
+and the board installs its firmware:** follow [WiFi with an ESP-01](hardware/ESP-01.md). For another modem:
 
 | Board, serial header (J2) | Modem |
 |---|---|
@@ -241,8 +255,8 @@ In the terminal program: SwiftLink at `$DE00`, NMI, up to 38400 baud.
 | GND | GND |
 
 - Both sides are 3.3V. Never connect 5V or a real RS232 plug (12V) to these pins.
-- Give the modem its own 3.3V supply, with the grounds joined, unless you know the board's can spare 300mA or more: an ESP-01
-  takes that in short bursts.
+- Give the modem its own 3.3V supply, with the grounds joined, unless you know the board's can spare what it takes: an ESP-01
+  takes 300mA in short bursts.
 - The port runs at the speed the terminal program sets. It must be the modem's: 19200 for ESP-HushWiFi.
 - There is no RTS line, so have the modem pause by XON/XOFF: `AT$FLOW=1` on ESP-HushWiFi, and in Chimera-VT's menu F, Flow
   control XON/XOFF. Without it text is lost when the C64 falls behind.

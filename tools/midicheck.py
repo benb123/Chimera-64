@@ -7,8 +7,9 @@
 midiBoot() copies it from flash to cartSram and runs it there, so it must be position independent and call nothing
 outside itself. Checks: it fits, no branch leaves it, and no constant in it is an address in flash (a call through a
 pointer, a table, or itself where it was linked). And the SID drums' maps in the ELF: where the board looks for them, and
-whole. Prints PASS or FAIL lines; exits 1 on any FAIL.
+whole. And the USB host's code (usbHost.c), copied with its addresses changed. Prints PASS or FAIL lines; exits 1 on any FAIL.
 """
+import os
 import re
 import struct
 import subprocess
@@ -64,6 +65,42 @@ def main():
         check(not indirect, 'calls through a register: %d %s' % (len(indirect), indirect[:3]))
         bad = [w for w in words if 0x10000000 <= w < 0x14000000]
         check(len(words) > 0 and not bad, 'constants: %d, in flash: %s' % (len(words), ['%x' % w for w in bad]))
+    # The USB host's code (midiUsb.cpp hostCopy()): the words that look like an address in it are those the linker made
+    lo, hi = sym['__usbhost_code_start__'], sym['__usbhost_code_end__']
+    host_h = open('src/midi/midiUsb.cpp').read()
+    off = int(re.search(r'#define HOST_CODE_OFFSET\s+(0x[0-9A-Fa-f]+)', host_h).group(1), 16)
+    top = int(re.search(r'#define MIDI_STATE_OFFSET\s+(0x[0-9A-Fa-f]+)', open('src/midi/midi.h').read()).group(1), 16)
+    check(0x1000 < hi - lo <= top - off and lo % 8 == 0 and (sym['cartSram'] + off) % 8 == 0, 'USB host: %d bytes of %d' % (hi - lo, top - off))
+    image = bytes.fromhex(''.join(re.findall(r'^ [0-9a-f]+ ((?:[0-9a-f]{2,8} ){1,4})', run(
+        'arm-none-eabi-objdump', '-s', '--start-address=%d' % lo, '--stop-address=%d' % hi, ELF), re.M)).replace(' ', ''))
+    word = lambda a: struct.unpack('<I', image[a - lo:a - lo + 4])[0]
+    moved = {a for a in range(lo, hi, 4) if lo <= word(a) < hi}
+    obj = os.path.join(os.path.dirname(ELF), 'CMakeFiles/pico6510.dir/midi/usbHost.c.o')
+    final = {}                                  # name: its addresses in the host's code (nm: static ones too)
+    for line in run('arm-none-eabi-nm', ELF).splitlines():
+        p = line.split()
+        if len(p) == 3 and lo <= int(p[0], 16) < hi:
+            final.setdefault(p[2], int(p[0], 16))
+    names = {int(n): s for n, s in re.findall(r'^\s+\[\s*(\d+)\]\s+(\S+)', run('arm-none-eabi-readelf', '-SW', obj), re.M)}
+    place = {}                                  # section: where it went
+    for m in re.finditer(r'^\s+\d+: ([0-9a-f]+)\s+\S+ (?:FUNC|OBJECT)\s+\S+\s+\S+\s+(\d+) (\S+)$', run('arm-none-eabi-readelf', '-sW', obj), re.M):
+        if m.group(3) in final:
+            place[names[int(m.group(2))]] = (final[m.group(3)] & ~1) - (int(m.group(1), 16) & ~1)
+    made, kinds, section = set(), set(), None
+    for line in run('arm-none-eabi-readelf', '-rW', obj).splitlines():
+        m = re.match(r"Relocation section '\.rel(\S+)'", line)
+        if m:
+            section = m.group(1)
+        m = re.match(r'([0-9a-f]{8})\s+[0-9a-f]{8}\s+(R_ARM_\S+)', line)
+        if m and re.match(r'\.(text|time_critical|rodata)', section) and section in place:
+            kinds.add(m.group(2))
+            a = place[section] + int(m.group(1), 16)
+            if a % 4 or not lo <= a < hi:
+                made.add(-1)
+            elif lo <= word(a) < hi:
+                made.add(a)
+    check(len(image) == hi - lo and kinds == {'R_ARM_ABS32'} and len(moved) > 100 and moved == made,
+          'USB host: %d addresses to change, %d made by the linker %s' % (len(moved), len(made), sorted(kinds)))
     # sidFlash(), copied to SRAM too: it writes the flash, so it and all it calls must be there
     d = run('arm-none-eabi-nm', '-S', ELF)
     at, size = (int(x, 16) for x in re.search(r'^(\w+) (\w+) \w _ZL8sidFlash\w+$', d, re.M).groups())

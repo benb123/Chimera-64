@@ -67,12 +67,11 @@ const uint8_t _IO2             = 9;  // INPUT for IO range $DF00 – $DFFF (pass
 const uint8_t _RST             = 8;
 // GPIO 7: unused (it was _EN_ROMS; passive mode replaces the ROMs without it).
 const uint8_t _EXROM           = 6;  // OUTPUT (open drain) - cart port _EXROM: only ever driven LOW, else input.
-const uint8_t _ROMH            = 5;  // INPUT - LOW: ROMH answers the VIC. Only the 80 columns' feed reads it
-                                     // (pio_vic_feed.pio, addr_dir's JMP pin; set up in vicFeedBoot()). Wired
-                                     // straight to the cart port's /ROMH from Rev 19 on (a digital-only pin: takes 5V
-                                     // while IOVDD is powered). Earlier boards: not wired, so the pull-down reads LOW
-                                     // and the feed drives the data bus on every VIC fetch (fine while they all stay
-                                     // in ROMH's $3000-$3FFF; one to RAM elsewhere would clash with the DRAM).
+const uint8_t _ROMH            = 5;  // INPUT - LOW: ROMH answers the VIC. Wired straight to the cart port's /ROMH from
+                                     // Rev 19 on (a digital-only pin: takes 5V while IOVDD is powered). Not used: it
+                                     // goes LOW too late for the 80 columns' feed (pio_vic_feed.pio, addr_dir), which
+                                     // drives the data bus on every VIC fetch (fine while they all stay in ROMH's
+                                     // $3000-$3FFF; one to RAM elsewhere would clash with the DRAM).
 
 const uint8_t FREEZE_BUTTON    = 4;  // INPUT (pulled up): cartridge freeze button to GND
 const uint8_t _DMA             = 3;  // OUTPUT to C64 to force 6510 off bus after max 3 cycles where we pull _BUS_EN LOW.

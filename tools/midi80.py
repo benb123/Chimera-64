@@ -5,7 +5,8 @@
   midi80.py SECS MODE:CPU:SPEED:PROG ...    e.g. midi80.py 50 off:6510:1:print sequential+loop:6510:1:print
 
 MODE: off, or an interface of !midi list; +loop: MIDI both ways without end under the program (midibg.prg, Sequential's or
-Namesoft's registers; the UART's loopback); +usb: the same on the USB-C port, connected to this Mac, which sends all back; off+irq: no MIDI, a CIA timer's interrupts at about that rate (irqload.prg).
+Namesoft's registers; the UART's loopback); +usb: the same on the USB-C port, connected to this Mac, which sends all back; +host: the board as the
+USB host, with a Pico running src/tests/usbmidiecho; off+irq: no MIDI, a CIA timer's interrupts at about that rate (irqload.prg).
 PROG: print (BASIC prints one text in one place) or none. "Late" counts line jobs skipped: each closes the side borders for
 a line (a line of the border colour from the right side on to the left). src/tests/C64/midi/build.sh first; the firmware on
 the board must be src/build's. The settings are put back.
@@ -34,10 +35,10 @@ try:
   for t in sys.argv[2:]:
     mode,cpu,speed,prog=t.split(':'); x=bytearray(base)
     x[6],x[7],x[36],x[37],x[38]={'6510':2,'65816':3}[cpu],mt.SPEEDS[speed],0,1,1
-    x[60]=mt.NAMES.index(mode.split('+')[0]); x[61]=2 if '+usb' in mode else 1 if x[60] else 0; x[68:72]=struct.pack('<I',zlib.crc32(bytes(x[:68]))); mt.settings_write(bytes(x)); time.sleep(11)
+    x[60]=mt.NAMES.index(mode.split('+')[0]); x[61]=3 if '+host' in mode else 2 if '+usb' in mode else 1 if x[60] else 0; x[68:72]=struct.pack('<I',zlib.crc32(bytes(x[:68]))); mt.settings_write(bytes(x)); time.sleep(11)
     if '+usb' in mode:
         import usbmidi; mac=usbmidi.Port(got=lambda d:mac.send(d))
-    traffic='+loop' in mode or '+usb' in mode
+    traffic='+loop' in mode or '+usb' in mode or '+host' in mode
     if '+' in mode:
         if '+loop' in mode: mt.ocd('mww 0x%08x 0x80'%mt.UART_CR_SET)
         mt.write(ram+0x9000,open(S+('midibg.prg' if traffic else 'irqload.prg'),'rb').read()[2:]); key(b'SYS36864\r'); time.sleep(1.5)

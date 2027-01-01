@@ -12,9 +12,10 @@ static uint8_t chosenPort() { return settings.midiPort < MIDI_PORT_COUNT ? setti
 
 const char* midiMenuLabel() { return "MIDI"; }
 const char* midiMenuValue(bool available) {
-  const uint8_t port = available ? chosenPort() : (uint8_t)MIDI_PORT_OFF;
+  const bool none = chosenPort() == MIDI_PORT_HOST && chosen() == MIDI_SWIFTLINK;      // (no modem there)
+  const uint8_t port = available && !none ? chosenPort() : (uint8_t)MIDI_PORT_OFF;
   const MidiInterfaceInfo& m = midiInterface(port == MIDI_PORT_OFF ? (uint8_t)MIDI_OFF : chosen());
-  return port == MIDI_PORT_USB ? m.onUsb : m.onSerial;
+  return port >= MIDI_PORT_USB ? m.onUsb : m.onSerial;
 }
 uint8_t midiMenuNextPort(uint8_t p, bool back) { return (uint8_t)((p + (back ? MIDI_PORT_COUNT - 1 : 1)) % MIDI_PORT_COUNT); }
 // The menu's line changes the port; its section (SPACE) the interface too.
@@ -27,7 +28,7 @@ uint8_t midiMenuChosenPort() { return chosenPort(); }
 uint8_t midiMenuChosen() { return chosen() ? chosen() : (uint8_t)MIDI_SEQUENTIAL; }
 
 const char* midiMenuPort(uint8_t port) {
-  static const char* const NAME[MIDI_PORT_COUNT] = { "Off", "Serial (RX/TX pins)", "USB-C to computer" };
+  static const char* const NAME[MIDI_PORT_COUNT] = { "Off", "Serial (RX/TX pins)", "USB-C to computer", "USB-C MIDI (keyboards, synths)" };
   return NAME[port % MIDI_PORT_COUNT];
 }
 const char* midiMenuPortHelp(uint8_t port, int line) {
@@ -35,6 +36,7 @@ const char* midiMenuPortHelp(uint8_t port, int line) {
     { "No MIDI, no modem.", "", "" },
     { "On the UART header: TX out, RX in.", "3.3V. MIDI needs a circuit for it.", "The console is then on USB only." },
     { "A Mac or PC sees a MIDI port,", "Chimera-64. No other hardware.", "" },
+    { "They need a POWERED USB hub: the", "C64 can't power them. No computer", "or modem on USB-C then." },
   };
   return HELP[port % MIDI_PORT_COUNT][line];
 }

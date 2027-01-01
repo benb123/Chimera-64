@@ -8,4 +8,18 @@ SECTIONS
         KEEP(*(.sidmaps))
     } > FLASH
     ASSERT(SIZEOF(.sidmaps) > 32, "no SID drum maps: midi/sidMapsData.S")
+    /* ESP-HushWiFi, for an ESP-01 (esp/espRom.h: ESP_IMAGE_FLASH_OFFSET) */
+    .espimage 0x10D00000 : {
+        KEEP(*(.espimage))
+    } > FLASH
+    /* The USB host's variables (midi/usbHost.c), in the heap's last 2KB, which nothing else gets (midiUsb.cpp hostMemory()).
+       Cleared when it starts: nothing is loaded here */
+    .usbhost 0x2007F800 (NOLOAD) : {
+        __usbhost_start__ = .;
+        *usbHost.c.o(.bss* .data* COMMON)
+        . = ALIGN(4);
+        __usbhost_end__ = .;
+    } > RAM
+    ASSERT(__usbhost_end__ <= __HeapLimit, "midi/usbHost.c needs more than 2KB")
+    ASSERT(SIZEOF(.espimage) > 0x1000 && SIZEOF(.espimage) <= 0xF0010, "no ESP-01 firmware: esp/espImageData.S")
 }

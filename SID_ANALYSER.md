@@ -36,7 +36,7 @@ A computer is one of the instruments, with only its music program running: the b
 | Choose the port, SID drums, unknown tunes, Both or MIDI | Boot menu | |
 | Play GarageBand or another music program over USB-C | Works, plugged straight in: *heard* with several tunes | |
 | Play a DIN synth or drum machine | The board sends it, *tested* at the pins | The MIDI circuit is drawn but not built, and no instrument has been tried |
-| Play a USB synth or keyboard | | [USB-C to synth/keyboard](#usb-c-to-synthkeyboard) |
+| Play a USB synth or keyboard | Plugged in through a powered hub: [tested](#usb-c-midi-keyboards-synths) with one device, not yet a real instrument | Try it with a hub, keyboards and synths |
 | Play tunes with no map | Learning, if turned on. It [remembers them](#remembering-a-learned-tune) at the next reset, and the menu can clear them | Saving without a reset |
 | Test the connection | [The drum check](#the-drum-check) at each start | |
 | See the status | The [last tune](#the-last-tune) on the MIDI page. More with `!midi` | |
@@ -50,7 +50,7 @@ In the boot menu, on the **MIDI** page, saved with the other options. The page i
 
 | Setting | Values | Default | Status |
 |---|---|---|---|
-| MIDI port (one at a time) | Off, Serial RX/TX, USB-C to computer, USB-C to synth/keyboard | Off | Built, but for the last |
+| MIDI port (one at a time) | Off, Serial RX/TX, USB-C to computer, USB-C MIDI (keyboards, synths) | Off | Built |
 | MIDI source (one at a time) | A C64 interface (Sequential, Passport, Datel, Namesoft, Maplin, Moog or Kerberos), SID drums, SID Direct | C64 interface | Built, but for SID Direct |
 | SID drums: the C64's own drums | Both, MIDI | Both | Built (`D`) |
 | Unknown tunes | Off, On (learn the drums while they play) | Off | Built (`U`) |
@@ -93,11 +93,11 @@ Only one MIDI port is active at a time. **MIDI port** selects where the MIDI goe
 | Off | Nothing | None | USB-C and debug probe |
 | Serial RX/TX | Synths, drum machines and keyboards with the large 5-pin DIN plugs, at 31,250 baud | Optocoupler on MIDI IN, driver on MIDI OUT | USB-C only |
 | USB-C to computer | A Mac, PC or iPad. The board is a USB MIDI device named Chimera-64. | None | USB-C and debug probe |
-| USB-C to synth/keyboard | USB synths and keyboards. The board is the USB host. | USB-C adaptor and powered hub | Debug probe only |
+| USB-C MIDI (keyboards, synths) | USB synths and keyboards. The board is the USB host. | Powered hub, and a USB-C adaptor if its plug is USB-A | Debug probe only |
 
 - The RP2350B has one USB controller, so it is either a device or a host, never both.
 - MIDI IN goes to the C64 program when the source is a C64 interface. SID drums and SID Direct only send.
-- If the probe is disconnected, USB-C to synth/keyboard leaves no console. The boot options menu must still be able to change the port.
+- If the probe is disconnected, USB-C MIDI leaves no console. The boot options menu must still be able to change the port.
 
 ### Serial RX/TX
 
@@ -114,16 +114,15 @@ Done (`src/midi/midiUsb.cpp`), for the C64 interfaces and the SID drums: tested 
 - The MIDI part runs from flash, with its buffers outside `.bss`: the USB code's own SRAM layout is frozen.
 - The board joins the USB bus only once core 1 answers it, just before the C64 starts. Joining earlier, at the start of the boot, made the Mac give up on the port now and then.
 
-### USB-C to synth/keyboard
+### USB-C MIDI (keyboards, synths)
 
-**Not built.** Plays USB synths, with no computer, and lets a USB keyboard play the C64. With a hub, a keyboard and a synth can be connected together.
+Done (`src/midi/usbHost.c`): plays USB synths with no computer, and lets a USB keyboard play the C64. Tested with one device, a Pico 2 that sends back what it gets (`src/tests/usbmidiecho`). A hub and real instruments are still to be tried.
 
-- **Power first:** the powered hub supplies the keyboard and synth, not the C64. Check the WeAct board's 5V wiring and the USB-C adaptor, so that the hub and the C64 cannot feed power into each other.
-- **Driver:** TinyUSB 0.17, in the Pico SDK 2.3.0, supports host mode and hubs but has no MIDI host driver. Add one or write a small one.
-- **Devices:** support those that follow the standard USB MIDI class. Ones that need their own driver will not work.
-- **Several devices:** send MIDI OUT to every connected device that accepts it, and merge their MIDI IN. Choosing between devices can come later.
-- **Memory and timing:** this is the main risk. SRAM is full, and a host does more work than a device. Before building the rest, make a small test with a hub and a keyboard, and run the timing tests with it.
-- **Plugging and unplugging:** both must work while the C64 runs. Finding a new device must not hold up core 1.
+- **Power:** a powered hub supplies the instruments, not the C64.
+- **Driver:** TinyUSB 0.17's host part, built a second time beside the device part, with a small MIDI driver. Standard USB MIDI devices only.
+- **Several devices:** up to 4. MIDI OUT goes to all of them, and their MIDI IN is merged.
+- **Memory:** its code is copied from flash to the cartridge memory block at boot. Run from flash, it pushed the 80 columns' code out of the cache, and lines were late. With the SID drums, which use that memory, it stays in flash: they don't run with the 80 columns.
+- **Checked** with MIDI both ways at full speed and the 80 columns on, at 1MHz (6510) and 20MHz (65816): no late lines in 30 seconds each, and no wrong bytes ([midi80.py](tools/midi80.py)).
 
 ### Debug probe (development only)
 
@@ -537,12 +536,12 @@ The self-checking C64 program [sidwr.s](src/tests/C64/timing/sidwr.s) writes a k
 
 ## Order of work
 
-Done: the capture, tune recognition, SID drums, learning, remembering what was learned, muting, the maps in the firmware's file, Serial RX/TX and USB-C to computer.
+Done: the capture, tune recognition, SID drums, learning, remembering what was learned, muting, the maps in the firmware's file, Serial RX/TX, USB-C to computer and USB-C MIDI.
 
 1. **Hardware synths over DIN.** Build the MIDI circuit, select it with GPIO 7, and play the SID drums on a real drum machine or synth. Everything the cart needs for this but the slot selection is already there.
 2. **Learned tunes:** perhaps a way to save them that needs no reset.
 3. **SID Direct:** first a translator tested on the computer with a fake clock, then on the board. Notes only, then Pulse, then Extended. USB-C to GarageBand comes first, as that port works today. Then DIN, with its lower rate.
-4. **USB-C to synth/keyboard:** check the power wiring, test a hub and keyboard, then add the MIDI host.
+4. **USB-C MIDI:** try it with a powered hub, keyboards and synths.
 5. **Chords and octaves,** on MIDI channels or the extra SIDs.
 6. **More SIDs.**
 7. **Load maps from disk,** and the bigger database: automate map building and review, then expand by player family.

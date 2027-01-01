@@ -147,8 +147,8 @@ bool optCartDf00Change(int i) { if (i != EF_CART) return false; df00Reu = !df00R
 bool optCartBanked() { return sel_[ITEM_CART] >= EF_CART && sel_[ITEM_CART] <= EF_CART + 1; }
 Df00 optDf00() { return sel_[0] < 2 ? DF00_NONE : optCartDf00(sel_[ITEM_CART]); }
 static bool reuOff() { return optDf00() == DF00_RAM || optDf00() == DF00_ITSELF; }
-const char* midiMenuPort(uint8_t p) { static const char* const N[3] = { "Off", "Serial (DIN plugs)", "USB-C to computer" }; return N[p]; }
-const char* midiMenuPortHelp(uint8_t p, int l) { return p == 2 ? l == 0 ? "A Mac or PC sees a MIDI port," : l == 1 ? "Chimera-64. No other hardware." : "" : ""; }
+const char* midiMenuPort(uint8_t p) { static const char* const N[4] = { "Off", "Serial (RX/TX pins)", "USB-C to computer", "USB-C MIDI (keyboards, synths)" }; return N[p]; }
+const char* midiMenuPortHelp(uint8_t p, int l) { return p == 2 ? l == 0 ? "A Mac or PC sees a MIDI port," : l == 1 ? "Chimera-64. No other hardware." : "" : p == 3 ? l == 0 ? "They need a POWERED USB hub: the" : l == 1 ? "C64 can't power them. No computer" : "or modem on USB-C then." : ""; }
 uint8_t midiMenuChosenPort() { return 2; }
 uint8_t midiMenuChosen() { return 1; }
 static uint8_t learned; static int forgets;

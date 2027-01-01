@@ -87,14 +87,14 @@ footer{color:var(--soft);font-size:14px;padding-block:16px 28px}
     <li><b>Still a real C64</b>Cycle exact at 1 MHz, or let the C64's own 6510 run</li>
     <li><b>REU built in</b>8MB today, 16MB possible with a bigger PSRAM IC</li>
     <li><b>80 columns, 5 pixels each</b>Opens the side borders to fit them, on the normal video output</li>
-    <li><b>MIDI over USB</b>To a Mac or PC, or DIN plugs with a small circuit. Sends a SID tune's drums too</li>
+    <li><b>MIDI over USB</b>To a Mac or PC, or to USB keyboards and synths on a powered hub. Or DIN plugs, with a small circuit. Sends a SID tune's drums too</li>
     <li><b>Terminal built in</b>Chimera-VT, a VT100 in 80 columns, a few keys from BASIC. Log in to Linux with it</li>
-    <li><b>Modem port</b>Acts as a SwiftLink, through a PC over USB-C. Next: a WiFi module straight on the board</li>
+    <li><b>WiFi modem</b>An ESP-01 on six wires: the board installs its firmware. Acts as a SwiftLink</li>
     <li><b>Diagnoses a sick C64</b>The board runs the tests itself and draws its own screen, even with bad RAM</li>
    </ul>
    <p class="soon"><b>In the works</b> on a separate Pico 2 board: the Commodore 128™ VDC with a full 64KB for 80 columns, and up to 6 SIDs.</p>
    <p class="soon"><b>One day, if resources allow:</b> a proper C128 mode with a 2 MHz Z80, for CP/M too, and probably turbo speeds.</p>
-   <p class="soon"><b>Spin-off project:</b> <a href="https://github.com/benb123/ESP-HushWifi" target="_blank" rel="noopener">ESP-HushWiFi</a> puts SSH and TLS 1.2/1.3, with proper certificate checks, on a tiny ESP-01 WiFi module (ESP8266). A C64 has logged in to Linux with it, through a PC. Next: wired straight to the board, and ESP32.</p>
+   <p class="soon"><b>Spin-off project:</b> <a href="https://github.com/benb123/ESP-HushWifi" target="_blank" rel="noopener">ESP-HushWiFi</a> puts SSH and TLS 1.2/1.3, with proper certificate checks, on a tiny ESP-01 WiFi module (ESP8266). Six wires put it on the board, and a C64 logs in to Linux with it.</p>
    <button id="on">Hold C= and switch on</button></div>
  </div>
  <div class="help"><div class="balloon free" id="balloon" aria-live="polite"></div></div>
@@ -133,9 +133,10 @@ const Menu = (() => {
   const REUS = ['Off', '256KB (1764)', '512KB (1750)', '8MB'];
   const LABELS = ['BOOT MODE', 'SPEED', 'TURBO CTRL', 'REU', 'KERNAL', 'BASIC', 'CARTRIDGE', '80 COLUMNS', 'SID JINGLE', 'DRUM CHECK', 'MIDI'];
   const COL80 = ['Off (no copper)', 'On, copper (CTRL+_ X)'], LEVELS = ['Off', '25%', '50%', '75%', '100%'];
-  const PORTS = ['Off', 'Serial (RX/TX pins)', 'USB-C to computer'];
+  const PORTS = ['Off', 'Serial (RX/TX pins)', 'USB-C to computer', 'USB-C MIDI (keyboards, synths)'];
   const PORT_HELP = [['No MIDI, no modem.', '', ''], ['On the UART header: TX out, RX in.', '3.3V. MIDI needs a circuit for it.', 'The console is then on USB only.'],
-    ['A Mac or PC sees a MIDI port,', 'Chimera-64. No other hardware.', '']];
+    ['A Mac or PC sees a MIDI port,', 'Chimera-64. No other hardware.', ''],
+    ['They need a POWERED USB hub: the', "C64 can't power them. No computer", 'or modem on USB-C then.']];
   const MIDI_COUNT = 10, SID_DRUMS = 8;
   const MIDI = [['Off', 'Off', '', '', '', ''],     // label, the menu's line after the port, the notes
     ['Sequential', 'Sequential', '$DE00-$DE03  IRQ', 'Sequential Circuits 242, Model 64,', "Geerdes, Dr.T's Model T", "Dr.T's KCS, Algorithmic Composer"],
@@ -268,9 +269,9 @@ const Menu = (() => {
     function value(i) {
       if (i === I_REU && reuOff()) return REUS[0];
       if (i !== I_MIDI) return choice(i, current(i));
-      const port = passive() ? 0 : s.port;
+      const port = passive() || (s.port === 3 && s.midi === SWIFTLINK) ? 0 : s.port;   // (no modem on that port)
       if (port === 1 && s.midi === SWIFTLINK) return 'RX/TX: SwiftLink';
-      return port ? (port === 2 ? 'USB: ' : 'DIN: ') + MIDI[s.midi][1] : 'Off';
+      return port ? (port >= 2 ? 'USB: ' : 'DIN: ') + MIDI[s.midi][1] : 'Off';
     }
     function setTo(i, n) {
       if (i === I_JINGLE) { s.mute = n ? 0 : 1; if (n) s.muteVol = 4 - n; return; }
@@ -279,7 +280,7 @@ const Menu = (() => {
       if (i !== I_BOOT) { sel[i] = n; return; }
       rememberMode(sel[I_BOOT]); sel[I_BOOT] = n; enterMode(n);
     }
-    const nextPort = (p, back) => (p + (back ? 2 : 1)) % 3;
+    const nextPort = (p, back) => (p + (back ? 3 : 1)) % 4;
     function stepTo(i, back) {
       if (i === I_MIDI) { s.port = nextPort(s.port, back); if (!s.midi) s.midi = 1; return; }
       const n = count(i);
@@ -473,7 +474,7 @@ const Menu = (() => {
       const own = on ? [I_KERNAL, I_BASIC, I_CART].map((i, n) => sel[i] ? 'KBC'[n] : '').join('') : '';
       return [[boot === 3 ? CPU816 : CPU510, !on ? DARK_GREY : cpu ? LIGHT_BLUE : LIGHT_GREY, !cpu ? '1M' : speed ? speed + 'M' : 'MAX'],
         [REU, reu ? GREEN : DARK_GREY, reu ? size.split(' ')[0].slice(0, 4) : 'OFF'],
-        [MIDI_PLUG, midi ? LIGHT_GREY : DARK_GREY, !midi ? 'MIDI' : s.port === 2 ? 'USB' : 'DIN'],
+        [MIDI_PLUG, midi ? LIGHT_GREY : DARK_GREY, !midi ? 'MIDI' : s.port >= 2 ? 'USB' : 'DIN'],
         [WIFI, modem && s.port === 1 ? CYAN : DARK_GREY, 'WIFI'],
         [VDC, DARK_GREY, 'VDC'],
         [DRUMS, drums ? RED : DARK_GREY, ''],
@@ -1077,7 +1078,7 @@ const TIPS = [
   ['80 COLUMNS', 'A screen with twice the characters on each line, for BASIC.', 'open it to choose the text, background and border colours, or All colours for programs that print in several.'],
   ['SID JINGLE', 'The tune at power on and this menu\'s sounds, all from the C64\'s SID chip.', 'turn it down or off here, and the menu follows at once.'],
   ['DRUM CHECK', 'A short drum fill over MIDI each time the C64 starts, so you hear that everything is connected. It needs SID drums chosen in MIDI.', 'select a drum kit track in GarageBand first. The volume here is only the fill\'s.'],
-  ['MIDI', 'Makes the board a C64 MIDI cartridge, on DIN plugs or the USB-C port.', 'choose Sequential for most C64 music programs. SwiftLink, last in the list, is a modem port instead, through a PC on the USB-C. The RX/TX pins are for a WiFi module, not tried with one yet.'],
+  ['MIDI', 'Makes the board a C64 MIDI cartridge, on DIN plugs or the USB-C port: to a computer, or to USB keyboards and synths on a powered hub.', 'choose Sequential for most C64 music programs. SwiftLink, last in the list, is a modem port instead, on a WiFi module (the RX/TX pins) or through a PC on the USB-C.'],
 ];
 let step = 0, stepFlags = {}, stepDone = false, touring = true, showing = false, showAt = 0, helpFor = '';
 function goTo(n) { step = n; stepFlags = {}; stepDone = false; showing = false; if (n >= TOUR.length) { touring = false; step = 0; } help(); }

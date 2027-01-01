@@ -31,7 +31,11 @@ struct MidiPortState {
   uint8_t usb;                             // MIDI is on the USB-C port
   uint8_t serial;                          // and it isn't MIDI: the SwiftLink. Then head, tail and queue are bytes
   volatile uint8_t open;                   // the computer has that port open (on the UART: always)
-  uint8_t coding[8];                       // the baud rate it asks for (it changes nothing)
+  uint8_t host;                            // the board is the host (usbHost.h); USB too
+  union {
+    uint8_t coding[8];                     // the baud rate it asks for (it changes nothing)
+    uint32_t hostMoved;                    // the board is the host: how far from its place in flash that code runs (hostCopy())
+  };
   // The program's bytes to packets (core 1's UART interrupt)
   uint8_t status, need, have, sysex, msg[3];
   uint8_t rate;                            // the SwiftLink's UART's now: the 6551's control register's low 4 bits
@@ -59,5 +63,6 @@ MIDI_FLASH bool midiUsbUpdate(UsbKind kind);                // the descriptors w
 MIDI_FLASH void midiUsbReconnect();                    // so that the computer reads them again
 MIDI_FLASH void midiUsbLeave();                        // core 0, before core 1 starts: off the bus...
 MIDI_FLASH void midiUsbJoin();                         // ...core 1, which answers USB from now on: on again
+MIDI_FLASH void midiHostStart();                       // core 1: the board is the USB host from now on
 MIDI_FLASH void midiUsbPump(void*);                    // core 1, from tud_task()
 #endif

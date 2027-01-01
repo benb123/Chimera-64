@@ -13,8 +13,9 @@ A feature packed RP2350B based software cart for the Commodore 64.
 - **Still a real C64:** cycle exact at 1 MHz, or let the C64's own 6510 run.
 - **REU built in:** up to 8MB.
 - **80 columns** on the normal video output: a screen 416 pixels wide, not the usual 320, using the side borders too.
-- **MIDI over USB**, or DIN plugs with a small circuit.
+- **MIDI over USB:** to a computer, or to USB keyboards and synths with no computer (on a powered hub). Or DIN plugs with a small circuit.
 - **A terminal built in:** Chimera-VT, a VT100 in 80 columns.
+- **WiFi for the price of an ESP-01:** [six wires](hardware/ESP-01.md), and the board installs the modem firmware itself.
 - **Diagnoses a sick C64:** the board runs the tests itself, even with bad RAM.
 
 ## Get started
@@ -32,6 +33,7 @@ The [User Guide](USER_GUIDE.md) has the rest: every option, adding your own ROMs
 | | |
 |---|---|
 | [USER_GUIDE.md](USER_GUIDE.md) | Using it |
+| [RELEASE_NOTES.md](RELEASE_NOTES.md) | What changed in each version |
 | [hardware/](hardware/) | The board: schematic, KiCad project and Gerbers |
 | [PROGRAMMING.md](PROGRAMMING.md) | Writing C64 programs that use its features |
 | [SID_DRUMS.md](SID_DRUMS.md), [SID_ANALYSER.md](SID_ANALYSER.md) | How it plays a tune's drums over MIDI, and plans for more |

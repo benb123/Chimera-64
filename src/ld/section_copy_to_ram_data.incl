@@ -30,7 +30,7 @@ SECTIONS
         *(.srodata*)
         . = ALIGN(4);
 
-        *(.data*)
+        *(EXCLUDE_FILE(*usbHost.c.o) .data*)   /* (its own place: section_extra_post_end.incl) */
         *(.sdata*)
 
         . = ALIGN(4);
@@ -107,8 +107,8 @@ SECTIONS
         . = ALIGN(4);
         __tbss_end = .;
 
-        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.bss*)))
-        *(COMMON)
+        *(SORT_BY_ALIGNMENT(SORT_BY_NAME(EXCLUDE_FILE(*usbHost.c.o) .bss*)))
+        *(EXCLUDE_FILE(*usbHost.c.o) COMMON)
         PROVIDE(__global_pointer$ = . + 2K);
         *(.sbss*)
         /* The 6510 JIT's data (6502/m65jit.h): last, so it growing moves nothing else */

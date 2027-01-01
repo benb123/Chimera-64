@@ -451,7 +451,7 @@ static void icons() {
   const bool drums = port && settings.midi == MIDI_SID_DRUMS && !settings.col80;
   const bool modem = port && settings.midi == MIDI_SWIFTLINK;
   const bool midi = port && !modem && (drums || settings.midi != MIDI_SID_DRUMS);
-  set(2, MIDI, midi ? LIGHT_GREY : DARK_GREY, !midi ? "MIDI" : settings.midiPort == MIDI_PORT_USB ? "USB" : "DIN");
+  set(2, MIDI, midi ? LIGHT_GREY : DARK_GREY, !midi ? "MIDI" : settings.midiPort >= MIDI_PORT_USB ? "USB" : "DIN");
   set(3, WIFI, modem && settings.midiPort == MIDI_PORT_SERIAL ? CYAN : DARK_GREY, "WIFI");
   set(4, VDC, DARK_GREY, "VDC");               // (the board's end of the link to it isn't there yet)
   set(5, DRUMS, drums ? RED : DARK_GREY, "");                    // (always channel 10: no word)

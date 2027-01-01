@@ -10,6 +10,7 @@ Chimera-64 uses, or learned from, the work of these people. Thank you!
 | The 6510 core is derived from `m6502.h` in [chips](https://github.com/floooh/chips), and much changed | Andre Weissflog | zlib/libpng |
 | [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) | Raspberry Pi (Trading) Ltd. | BSD 3-clause |
 | [TinyUSB](https://github.com/hathach/tinyusb) | hathach (tinyusb.org) | MIT |
+| [ESP-HushWiFi](https://github.com/benb123/ESP-HushWifi), the modem firmware the board installs on an ESP-01 | GeekyOneProductions, and the libraries in it | MIT, and [theirs](src/esp/ESP-HushWiFi-LICENCES.txt) |
 
 The compiler's own libraries (GCC and newlib) are in the finished firmware file too, under their licences.
 

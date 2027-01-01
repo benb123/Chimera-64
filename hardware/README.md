@@ -71,9 +71,9 @@ Before the first power on, check with a meter that 5V, 3V3 and GND on J1 aren't 
 
 | | Pins | For |
 |---|---|---|
-| J1 | 1 TX, 2 5V, 3 SCK, 4 3V3, 5 CSn, 6 _RST, 7 RX, 8 GND | Expansions (in the works) |
-| J2 "UART" | TX, RX, GND | Console, MIDI circuit or modem. **3.3V only** |
-| J3 "Freeze SW" | X (spare), FZE, GND | A push button between FZE and GND freezes a program |
+| J1 | 1 TX, 2 5V, 3 SCK, 4 3V3, 5 CSn, 6 _RST, 7 RX, 8 GND | 3.3V power for an ESP-01, and expansions (in the works) |
+| J2 "UART" | TX, RX, GND | Console, MIDI circuit or modem. **3.3V only.** See [WiFi with an ESP-01](ESP-01.md) |
+| J3 "Freeze SW" | X, FZE, GND | A push button between FZE and GND freezes a program. X is for the ESP-01 |
 
 ## Licence
 

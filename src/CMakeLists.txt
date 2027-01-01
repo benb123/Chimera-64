@@ -71,11 +71,14 @@ add_executable(${project}
     midi/midi.cpp       # MIDI interfaces: the port, interrupts, boot, !midi (flash; its .midihot code is copied to SRAM)
     midi/midiUsb.cpp    # ...on the USB-C port: a USB MIDI device (flash)
     midi/midiMenu.cpp   # ...and their options menu page (flash)
+    midi/usbHost.c      # ...for keyboards and synths: TinyUSB's host part, on its own (flash)
     diag.cpp            # The C64 diagnostic: the freeze button held at power on (flash)
     diag6510.cpp        # ...and its program for the real 6510 (flash)
     optionsPage.cpp     # The options menu's page on the C64's screen (flash)
     chimeraVt.cpp       # Chimera-VT's PRG, for ESC T (flash)
     midi/sidMapsData.S  # The SID drums' maps (flash, after the ROM library)
+    esp/espInstall.cpp  # Puts the modem firmware on an ESP-01 (flash)
+    esp/espImageData.S  # ...that firmware, ESP-HushWiFi (flash, after the maps)
 )
 
 # The SID drums' maps, packed from tools/sidmaps/*.map.json
@@ -88,15 +91,21 @@ add_custom_command(OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/sid_maps.bin
 set_source_files_properties(midi/sidMapsData.S PROPERTIES
   OBJECT_DEPENDS ${CMAKE_CURRENT_BINARY_DIR}/sid_maps.bin COMPILE_OPTIONS "-Wa,-I${CMAKE_CURRENT_BINARY_DIR}")
 
+set_source_files_properties(esp/espImageData.S PROPERTIES
+  OBJECT_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/esp/ESP-HushWiFi-1.8.bin COMPILE_OPTIONS "-Wa,-I${CMAKE_CURRENT_LIST_DIR}/esp")
+
+set_source_files_properties(midi/usbHost.c PROPERTIES COMPILE_OPTIONS
+  "-mlong-calls;-fno-merge-constants;-DNDEBUG;-DCFG_TUSB_CONFIG_FILE=\"midi/usbHostConfig.h\";-I${PICO_TINYUSB_PATH}/src")
+
 # See define PIO_TESTER in code.
 #pico_generate_pio_header(${project} ${CMAKE_CURRENT_LIST_DIR}/pio_tester.pio)
 
 # Cold code that runs from flash (ld/section_copy_to_ram_rodata.incl): its calls into SRAM are out of BL's range.
-set_source_files_properties(optionsMenu.cpp optionsPage.cpp vicFeed.cpp sidCapture.cpp passiveRomBoot.cpp cart/easyflash.cpp midi/midi.cpp midi/midiUsb.cpp midi/midiMenu.cpp diag.cpp diag6510.cpp PROPERTIES COMPILE_OPTIONS "-mlong-calls")
+set_source_files_properties(optionsMenu.cpp optionsPage.cpp vicFeed.cpp sidCapture.cpp passiveRomBoot.cpp cart/easyflash.cpp midi/midi.cpp midi/midiUsb.cpp midi/midiMenu.cpp diag.cpp diag6510.cpp esp/espInstall.cpp PROPERTIES COMPILE_OPTIONS "-mlong-calls")
 
 # Strings: the linker merges all the flash files' into one block, in front of vicFeed.cpp's code: this file's moved that
 # code 264 bytes, and the 6510's 80 column line jobs at 1MHz went from 0-1 late in 10s to 5-9 (c64test copper80).
-set_property(SOURCE sidCapture.cpp midi/midi.cpp midi/midiUsb.cpp midi/midiMenu.cpp optionsPage.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-merge-constants")
+set_property(SOURCE sidCapture.cpp midi/midi.cpp midi/midiUsb.cpp midi/midiMenu.cpp optionsPage.cpp esp/espInstall.cpp APPEND PROPERTY COMPILE_OPTIONS "-fno-merge-constants")
 
 pico_generate_pio_header(${project} ${CMAKE_CURRENT_LIST_DIR}/pio_ba_monitor.pio)
 pico_generate_pio_header(${project} ${CMAKE_CURRENT_LIST_DIR}/pio_rd_wr_byte.pio)
@@ -168,7 +177,7 @@ target_link_options(${project} PRIVATE -Wl,--wrap=_Z11vicFeedStopv)
 pico_add_extra_outputs(${project})
 # The .bin again without the SID drums' maps: with them it is 11MB, and its padding would erase the ROM library.
 add_custom_command(TARGET ${project} POST_BUILD
-  COMMAND ${CMAKE_OBJCOPY} -Obinary -R .sidmaps $<TARGET_FILE:${project}> ${CMAKE_CURRENT_BINARY_DIR}/${project}.bin VERBATIM)
+  COMMAND ${CMAKE_OBJCOPY} -Obinary -R .sidmaps -R .espimage $<TARGET_FILE:${project}> ${CMAKE_CURRENT_BINARY_DIR}/${project}.bin VERBATIM)
 
 # HIGH Overclock requires RAM operation OR critical timing with both cores running...
 pico_set_binary_type(${project} ${binaryType})

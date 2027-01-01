@@ -6,6 +6,9 @@
 #   tools/run_host_tests.sh 3000000    more cases
 #   VICE_ROMS=.../share/vice/C64 tools/run_host_tests.sh   where VICE's C64 ROM images are, for the two tests that need them
 #
+# (test_z80exec, test_z80: only where src/z80 is)
+#   test_z80exec   instruction decoder against z80_tick at arbitrary T-state boundaries
+#   test_z80       Z80 T-states, bus, ALU, interrupts and optional C128 KERNAL handoff
 #   test_w65cyc    the 1MHz 65816 interpreter against the full core, bus cycle by bus cycle
 #   test_w65fast   the 65816 turbo interpreter against the full core, instruction by instruction
 #   test_m65fast   the 6510 turbo interpreter against the cycle exact 6510 core (m6502.h)
@@ -24,6 +27,7 @@
 #
 #   test_w80font   the 80 columns' characters as programs see them in the VDC's memory
 #   test_df00      what each EasyFlash cartridge has at $DF00, RAM or the REU, as saved
+#   test_esprom    installing the ESP-01's firmware, against a simulated ESP8266 boot ROM
 #
 # Exits non-zero if any test fails. (src/65816/test_w65816.c is not run: it was written for the 65816 core's
 # earlier per-cycle API and no longer builds.)
@@ -34,13 +38,17 @@ trap 'rm -rf "$OUT"' EXIT
 
 build_and_run() {  # name source
   local cc=cc; case $2 in *.cpp) cc='c++ -std=c++17';; esac
-  if ! $cc -O2 -DITERS="$ITERS" -o "$OUT/$1" "$2" > "$OUT/$1.log" 2>&1; then
+  if ! $cc -I"$OUT" -O2 -DITERS="$ITERS" -o "$OUT/$1" "$2" > "$OUT/$1.log" 2>&1; then
     echo "BUILD FAILED" >> "$OUT/$1.log"; return 1
   fi
   "$OUT/$1" >> "$OUT/$1.log" 2>&1
 }
 
-TESTS="test_w65cyc:65816/test_w65cyc.c test_w65fast:65816/test_w65fast.c test_m65fast:6502/test_m65fast.c test_shadow:6502/test_shadow.c test_diagram:tests/test_diagram.cpp test_diagcia:tests/test_diagcia.cpp test_diagvicsid:tests/test_diagvicsid.cpp test_diagpage:tests/test_diagpage.cpp test_optionsview:tests/test_optionsview.cpp test_optionspage:tests/test_optionspage.cpp test_midi:tests/test_midi.cpp test_swiftlink:tests/test_swiftlink.cpp test_siddrums:tests/test_siddrums.cpp test_w80font:tests/test_w80font.cpp test_df00:tests/test_df00.cpp"
+TESTS="test_w65cyc:65816/test_w65cyc.c test_w65fast:65816/test_w65fast.c test_m65fast:6502/test_m65fast.c test_shadow:6502/test_shadow.c test_diagram:tests/test_diagram.cpp test_diagcia:tests/test_diagcia.cpp test_diagvicsid:tests/test_diagvicsid.cpp test_diagpage:tests/test_diagpage.cpp test_optionsview:tests/test_optionsview.cpp test_optionspage:tests/test_optionspage.cpp test_midi:tests/test_midi.cpp test_swiftlink:tests/test_swiftlink.cpp test_siddrums:tests/test_siddrums.cpp test_w80font:tests/test_w80font.cpp test_df00:tests/test_df00.cpp test_esprom:tests/test_esprom.cpp"
+if [ -d "$SRC/z80" ]; then                 # (the Z80 prototype isn't in the public copy)
+  python3 "$SRC/z80/gen_exec.py" "$OUT/z80_exec.inc" || exit 1
+  TESTS="test_z80exec:z80/test_exec.c test_z80:z80/test_z80.c $TESTS"
+fi
 pids=()
 for t in $TESTS; do
   build_and_run "${t%%:*}" "$SRC/${t#*:}" &

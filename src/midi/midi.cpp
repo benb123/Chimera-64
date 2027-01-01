@@ -40,6 +40,8 @@
 #include "hardware/structs/resets.h"
 #include "midi/midi.h"
 #include "midi/midiUsb.h"
+#include "midi/usbHost.h"
+#include "esp/espInstall.h"
 #include "sidCapture.h"
 #include "tusb.h"
 
@@ -395,10 +397,12 @@ int midiFind(const char* name) {
 static bool wanted(const ChimeraSettings& s) {
   return s.midi > MIDI_OFF && s.midi < MIDI_COUNT && s.midiPort > MIDI_PORT_OFF && s.midiPort < MIDI_PORT_COUNT &&
          (s.bootMode == BOOT_VIRTUAL_6510 || s.bootMode == BOOT_VIRTUAL_65816) &&
-         !(s.midi == MIDI_SID_DRUMS && s.col80);                           // (nothing is captured with them)
+         !(s.midi == MIDI_SID_DRUMS && s.col80) &&                         // (nothing is captured with them)
+         !(s.midi == MIDI_SWIFTLINK && s.midiPort == MIDI_PORT_HOST);      // (no modem there)
 }
 bool midiWanted() { return wanted(settings); }
 
+static bool coreOneAnswers(const ChimeraSettings& s) { return s.bootMode == BOOT_VIRTUAL_6510 || s.bootMode == BOOT_VIRTUAL_65816; }
 static bool onSerial(const ChimeraSettings& s) { return wanted(s) && s.midiPort == MIDI_PORT_SERIAL; }
 static UsbKind onUsb(const ChimeraSettings& s) {
   return !wanted(s) || s.midiPort != MIDI_PORT_USB ? USB_PLAIN : s.midi == MIDI_SWIFTLINK ? USB_WITH_SERIAL : USB_WITH_MIDI;
@@ -407,11 +411,13 @@ static UsbKind onUsb(const ChimeraSettings& s) {
 void midiConsoleUpdate() {
   stdio_set_driver_enabled(&stdio_uart, !onSerial(settings));
   if (midiUsbUpdate(onUsb(settings))) midiUsbReconnect();
+  if (!coreOneAnswers(settings)) midiUsbJoin();          // (settings that weren't valid after all: midiConsoleEarly())
 }
 // The menu was off the bus (nothing answers USB there: tud_task() is core 1's, later): on again, as a new device if changed.
 void midiAfterMenu() {
   stdio_set_driver_enabled(&stdio_uart, !onSerial(settings));
   midiUsbUpdate(onUsb(settings));
+  if (onSerial(settings) && settings.midi == MIDI_SWIFTLINK) espAfterMenu();
   midiUsbJoin();
 }
 
@@ -426,11 +432,16 @@ extern "C" bool __real_stdio_init_all();
 bool midiStdioInit() {
   const ChimeraSettings* const f = flashSettings();
   midiUsbEarly(f ? onUsb(*f) : USB_PLAIN);
+  espEarly(f && onSerial(*f) && f->midi == MIDI_SWIFTLINK);
   return __real_stdio_init_all();
 }
 void midiConsoleEarly() {
   const ChimeraSettings* const f = flashSettings();
   if (f && onSerial(*f)) stdio_set_driver_enabled(&stdio_uart, false);
+  // Off the bus until core 1 answers USB (midiCore1Start()), 2 seconds from now: a computer that gets no answer resets the
+  // bus again and again, and 16 of those fill TinyUSB's queue. With a debugger attached its assertion then stops both
+  // cores: a blank screen with a white border. Within milliseconds of joining: the computer hasn't noticed us yet.
+  if (f && coreOneAnswers(*f)) midiUsbLeave();
 }
 
 // 31250 baud, 8N1, no FIFOs. (Registers: the SDK's functions would be new code in the frozen SRAM layout.)
@@ -539,7 +550,7 @@ static void sidMemoryIrq() {
   if (!gpio_get(_RST)) sidMemoryInReset();
   uint32_t next = 10000u;
   uint32_t check = 10000u;
-  if (drumCheck()->phase && !ioWriteOr[6]) check = drumCheckStep(drumCheck(), !port()->usb || tud_mounted(), !sidDrums()->busy, SID_NOW(), &drumCheckSend);
+  if (drumCheck()->phase && !ioWriteOr[6]) check = drumCheckStep(drumCheck(), port()->host ? usbHostListens() : !port()->usb || tud_mounted(), !sidDrums()->busy, SID_NOW(), &drumCheckSend);
   if (!ioWriteOr[6]) next = sidMemoryStep(sidMemory(), sidDrums(), ram, cartSram + SID_ASIDE_OFFSET, SID_ASIDE_ROOM, SID_NOW());
   if (!ioWriteOr[6]) lastTuneNote();
   hwAlarm(2, MIDI_HW_NOW() + (next < check ? next : check));
@@ -615,8 +626,9 @@ bool midiBoot() {
   s->chips = m.chips;
   MidiPortState* const p = port();
   memset(p, 0, sizeof *p);
-  const bool usb = settings.midiPort == MIDI_PORT_USB;
+  const bool usb = settings.midiPort != MIDI_PORT_SERIAL;
   p->usb = usb;
+  p->host = settings.midiPort == MIDI_PORT_HOST;
   p->serial = sl;
   p->kick.event_id = USBD_EVENT_FUNC_CALL;
   p->kick.func_call.func = &midiUsbPump;
@@ -642,7 +654,8 @@ bool midiBoot() {
   for (uint n = 0; n < 4; n++) irq_set_exclusive_handler(TIMER1_IRQ_0 + n, sid && n == 3 ? inSram(&hotSidIrq) : sid && n == 2 ? &sidMemoryIrq : inSram(sl ? &slTimerIrq : &hotTimerIrq));
   if (sid) sidDrumsBoot();
   else cartAttachMidi(m.page == 0xDF);     // $DE/$DF accesses come here from now on
-  if (usb) LOG("MIDI: %s, on the USB-C port\n", m.name);
+  if (p->host) LOG("MIDI: %s, on the USB-C port, for keyboards and synths; no console on it\n", m.name);
+  else if (usb) LOG("MIDI: %s, on the USB-C port\n", m.name);
   else if (sl) LOG("MIDI: %s, on GPIO %d (out) and %d (in); the console is on USB only\n", m.name, MIDI_TX_PIN, MIDI_RX_PIN);
   else LOG("MIDI: %s, 31250 baud on GPIO %d (out) and %d (in); the console is on USB only\n", m.name, MIDI_TX_PIN,
       MIDI_RX_PIN);
@@ -676,7 +689,8 @@ void midiSerialOpen(bool open) {
 bool midiOnSerial() { return midiActive() && !port()->usb; }
 
 void midiCore1Start() {
-  midiUsbJoin();                           // MIDI or not: the console too
+  if (midiActive() && port()->host) midiHostStart();
+  else midiUsbJoin();                      // MIDI or not: the console too
   if (!midiActive()) return;
   const bool sid = midiCurrent() == MIDI_SID_DRUMS;
   if (sid) {
@@ -847,12 +861,12 @@ bool midiCommand(const char* cmd, const char* arg) {
     printf("OK midi loop %s\n", loop ? "on" : "off");
     return true;
   }
-  static const char* const PORTS[MIDI_PORT_COUNT] = { "off", "serial", "usb" };
+  static const char* const PORTS[MIDI_PORT_COUNT] = { "off", "serial", "usb", "host" };
   if (!strcasecmp(arg, "off")) arg = "port off";
   if (!strncasecmp(arg, "port ", 5)) {
     int n = 0;
     while (n < MIDI_PORT_COUNT && strcasecmp(arg + 5, PORTS[n])) n++;
-    if (n == MIDI_PORT_COUNT) { printf("ERR midi port off|serial|usb\n"); return true; }
+    if (n == MIDI_PORT_COUNT) { printf("ERR midi port off|serial|usb|host\n"); return true; }
     settings.midiPort = (uint8_t)n;
     if (n && !settings.midi) settings.midi = MIDI_SEQUENTIAL;
   } else if (arg[0]) {
@@ -873,7 +887,8 @@ bool midiCommand(const char* cmd, const char* arg) {
            !tud_mounted() ? "not connected" : port()->open ? "open" : "closed", state()->sl.ctrl,
            (unsigned long)(port()->head - port()->tail));
   } else if (midiActive() && port()->usb) {
-    printf("USB %s, packets out %lu in %lu dropped %lu\n", tud_mounted() ? "connected" : "not connected",
+    if (port()->host) printf("USB-C MIDI, packets out %lu in %lu dropped %lu\n", (unsigned long)port()->packetsOut, (unsigned long)port()->packetsIn, (unsigned long)port()->dropped);
+    else printf("USB %s, packets out %lu in %lu dropped %lu\n", tud_mounted() ? "connected" : "not connected",
            (unsigned long)port()->packetsOut, (unsigned long)port()->packetsIn, (unsigned long)port()->dropped);
   }
   if (midiCurrent() == MIDI_SID_DRUMS) sidDrumsShow();
@@ -882,7 +897,8 @@ bool midiCommand(const char* cmd, const char* arg) {
   printf("OK midi=%s port=%s", midiInterface(settings.midi).name, PORTS[settings.midiPort < MIDI_PORT_COUNT ? settings.midiPort : 0]);
   if (!midiStats(st)) { printf(" (now: off)\n"); return true; }
   printf(" (now: %s on %s) control %02X in %lu out %lu waiting %u overruns %lu bad frames %lu\n",
-         INTERFACES[midiCurrent()].name, PORTS[port()->usb ? MIDI_PORT_USB : MIDI_PORT_SERIAL], st.control,
+         INTERFACES[midiCurrent()].name, PORTS[port()->host ? MIDI_PORT_HOST : port()->usb ? MIDI_PORT_USB : MIDI_PORT_SERIAL], st.control,
          (unsigned long)st.received, (unsigned long)st.sent, st.waiting, (unsigned long)st.overruns, (unsigned long)st.badFrames);
+  if (port()->host) { printf("USB MIDI:"); usbHostShow(); printf("\n"); }
   return true;
 }
